@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Генератор приказов EMS — State of San Andreas</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Alex+Brush&family=Bad+Script&family=Caveat:wght@600;700&family=Great+Vibes&family=Inter:wght@400;500;600;700;800&family=Marck+Script&family=Montserrat:wght@600;700;800&family=Parisienne&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- Reusable SVG Symbols -->
+  <svg xmlns="http://www.w3.org/2000/svg" style="display: none;">
+    <!-- EMS Shield Emblem -->
+    <symbol id="ems-shield" viewBox="0 0 100 116">
+      <!-- Outer Shield -->
+      <path
+        d="M50 4 L92 12 L92 58 C92 84 72 103 50 112 C28 103 8 84 8 58 L8 12 Z"
+        fill="#161618"
+        stroke="#d8dce3"
+        stroke-width="3"
+      />
+      <!-- Inner Shield Border -->
+      <path
+        d="M50 10 L86 17 L86 57 C86 79 69 96 50 105 C31 96 14 79 14 57 L14 17 Z"
+        fill="none"
+        stroke="#4b4f58"
+        stroke-width="1.5"
+      />
+      <!-- Star of Life (Silver/Grey) -->
+      <g transform="translate(50,55)" fill="#8e949e">
+        <rect x="-7" y="-29" width="14" height="58" rx="1.5" />
+        <rect x="-7" y="-29" width="14" height="58" rx="1.5" transform="rotate(60)" />
+        <rect x="-7" y="-29" width="14" height="58" rx="1.5" transform="rotate(120)" />
+      </g>
+      <!-- Rod of Asclepius -->
+      <g transform="translate(50,55)">
+        <line x1="0" y1="-22" x2="0" y2="23" stroke="#e5e7eb" stroke-width="3" stroke-linecap="round" />
+        <circle cx="0" cy="-23" r="3" fill="#e5e7eb" />
+        <path
+          d="M-3 -17 C-10 -15 -9 -8 0 -6 C9 -4 9 3 0 6 C-8 8 -7 15 1 18"
+          fill="none"
+          stroke="#161618"
+          stroke-width="4.5"
+          stroke-linecap="round"
+        />
+        <path
+          d="M-3 -17 C-10 -15 -9 -8 0 -6 C9 -4 9 3 0 6 C-8 8 -7 15 1 18"
+          fill="none"
+          stroke="#e5e7eb"
+          stroke-width="2.4"
+          stroke-linecap="round"
+        />
+      </g>
+    </symbol>
+
+    <!-- Red Star of Life -->
+    <symbol id="star-of-life-red" viewBox="0 0 100 100">
+      <g transform="translate(50,50)" fill="#9e1c20">
+        <rect x="-10" y="-44" width="20" height="88" rx="2" />
+        <rect x="-10" y="-44" width="20" height="88" rx="2" transform="rotate(60)" />
+        <rect x="-10" y="-44" width="20" height="88" rx="2" transform="rotate(120)" />
+      </g>
+      <g transform="translate(50,50)">
+        <line x1="0" y1="-31" x2="0" y2="33" stroke="#ffffff" stroke-width="4" stroke-linecap="round" />
+        <circle cx="0" cy="-32" r="4" fill="#ffffff" />
+        <path
+          d="M-4 -24 C-14 -21 -12 -11 0 -8 C12 -5 12 4 0 8 C-11 11 -9 20 2 25"
+          fill="none"
+          stroke="#9e1c20"
+          stroke-width="6.5"
+          stroke-linecap="round"
+        />
+        <path
+          d="M-4 -24 C-14 -21 -12 -11 0 -8 C12 -5 12 4 0 8 C-11 11 -9 20 2 25"
+          fill="none"
+          stroke="#ffffff"
+          stroke-width="3.2"
+          stroke-linecap="round"
+        />
+      </g>
+    </symbol>
+  </svg>
+
+  <!-- Main Menu Screen -->
+  <section class="main-menu is-active" id="mainMenuScreen" aria-label="Главное меню">
+    <div class="menu-bg-glow" aria-hidden="true"></div>
+    <svg class="menu-bg-ecg" viewBox="0 0 1200 120" preserveAspectRatio="none" aria-hidden="true">
+      <path
+        class="menu-ecg-base"
+        pathLength="1000"
+        d="M0 64 L160 64 L178 58 L192 64 L208 64 L216 78 L228 16 L240 104 L250 64 L268 64 L284 48 L302 64
+           L520 64 L538 58 L552 64 L568 64 L576 78 L588 16 L600 104 L610 64 L628 64 L644 48 L662 64
+           L880 64 L898 58 L912 64 L928 64 L936 78 L948 16 L960 104 L970 64 L988 64 L1004 48 L1022 64 L1200 64"
+        fill="none"
+        stroke="#9e1c20"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      />
+      <path
+        class="menu-ecg-pulse"
+        pathLength="1000"
+        d="M0 64 L160 64 L178 58 L192 64 L208 64 L216 78 L228 16 L240 104 L250 64 L268 64 L284 48 L302 64
+           L520 64 L538 58 L552 64 L568 64 L576 78 L588 16 L600 104 L610 64 L628 64 L644 48 L662 64
+           L880 64 L898 58 L912 64 L928 64 L936 78 L948 16 L960 104 L970 64 L988 64 L1004 48 L1022 64 L1200 64"
+        fill="none"
+        stroke="#ef4444"
+        stroke-width="2.6"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      />
+    </svg>
+
+    <div class="menu-center">
+      <div class="menu-logo-wrap">
+        <svg class="menu-logo" viewBox="0 0 100 100" aria-hidden="true">
+          <use href="#star-of-life-red"></use>
+        </svg>
+      </div>
+      <h1 class="menu-title">Emergency Medical Service</h1>
+      <p class="menu-subtitle">STATE OF SAN ANDREAS · КАДРОВЫЕ ПРИКАЗЫ</p>
+    </div>
+
+    <div class="menu-bottom">
+      <button type="button" class="menu-enter-btn" id="enterEditorBtn">
+        <span>Перейти к заполнению приказа</span>
+        <span class="menu-enter-arrow" aria-hidden="true">→</span>
+      </button>
+    </div>
+  </section>
+
+  <div class="app-shell is-hidden" id="appShell">
+    <!-- Left Editor Panel -->
+    <aside class="editor-panel">
+      <header class="editor-header">
+        <div class="editor-header-left">
+          <button type="button" class="back-menu-btn" id="backToMenuBtn" title="Вернуться в главное меню">
+            ← Меню
+          </button>
+          <div class="editor-brand">
+            <svg class="brand-icon" viewBox="0 0 100 100" aria-hidden="true">
+              <use href="#star-of-life-red"></use>
+            </svg>
+            <div>
+              <h1>Приказ EMS</h1>
+              <p>Быстрое заполнение кадровых документов</p>
+            </div>
+          </div>
+        </div>
+        <div class="editor-header-actions">
+          <button type="button" class="reset-all-btn" id="resetAllBtn" title="Сбросить всю форму полностью">
+            Сбросить всё
+          </button>
+        </div>
+      </header>
+
+      <div class="editor-scroll">
+        <!-- Section 1: Document Metadata -->
+        <section class="form-card">
+          <h2 class="card-title">Реквизиты приказа</h2>
+          <div class="grid-2">
+            <div class="field">
+              <label for="orderNumber">Номер приказа</label>
+              <div class="input-with-btn">
+                <span class="input-prefix">№</span>
+                <input type="text" id="orderNumber" value="0" placeholder="0" />
+                <span class="input-suffix">/EMS</span>
+                <button type="button" class="mini-btn" id="incOrderBtn" title="Увеличить номер на 1">+1</button>
+              </div>
+            </div>
+
+            <div class="field">
+              <label for="orderDate">Дата документа</label>
+              <div class="input-with-btn">
+                <input type="date" id="orderDate" />
+                <button type="button" class="mini-btn" id="todayBtn" title="Поставить сегодняшнюю дату">Сегодня</button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Section 2: Order Items -->
+        <section class="form-card">
+          <div class="card-header-row">
+            <h2 class="card-title">Пункты приказа</h2>
+            <button type="button" class="add-item-btn" id="addItemBtn">+ Добавить пункт</button>
+          </div>
+          <div id="itemsContainer" class="items-list"></div>
+        </section>
+
+        <!-- Section 3: Signer & Persistent Signature -->
+        <section class="form-card">
+          <div class="card-header-row">
+            <h2 class="card-title">Подписант и подпись</h2>
+          </div>
+
+          <div class="field">
+            <label for="signerName">Имя и фамилия (под подписью)</label>
+            <input type="text" id="signerName" value="" placeholder="Excite Undertaker" />
+          </div>
+
+          <div class="field">
+            <label>Должность подписанта</label>
+            <div class="role-checkbox-grid" id="signerRoleGroup">
+              <label class="choice-check">
+                <input type="checkbox" class="signer-role-cb" value="Заместитель Главного врача" checked />
+                <span>Заместитель Главного врача</span>
+              </label>
+              <label class="choice-check">
+                <input type="checkbox" class="signer-role-cb" value="Главный врач" />
+                <span>Главный врач</span>
+              </label>
+            </div>
+            <span class="field-note">«Экстренной медицинской службы штата Сан-Андреас» добавляется автоматически</span>
+          </div>
+
+          <!-- Signature Mode Tabs -->
+          <div class="sig-tabs" role="tablist">
+            <button type="button" class="sig-tab active" data-mode="auto">Автоподпись</button>
+            <button type="button" class="sig-tab" data-mode="upload">Прикрепить свою</button>
+            <button type="button" class="sig-tab" data-mode="draw">Нарисовать</button>
+          </div>
+
+          <!-- Mode: Auto -->
+          <div class="sig-pane active" id="pane-auto">
+            <p class="hint">
+              Подпись генерируется по имени и фамилии и навсегда запоминается для вас в браузере.
+            </p>
+            <div class="auto-controls">
+              <label class="checkbox-row">
+                <input type="checkbox" id="useInitials" checked />
+                <span>Инициалы + фамилия (например, <strong>E. Undertaker</strong>)</span>
+              </label>
+              <button type="button" class="secondary-btn" id="regenSigBtn">
+                Подобрать другой почерк
+              </button>
+            </div>
+          </div>
+
+          <!-- Mode: Upload -->
+          <div class="sig-pane" id="pane-upload">
+            <p class="hint">
+              Загрузите PNG/JPG/SVG вашей подписи. Она сохранится в браузере и не пропадёт после обновления.
+            </p>
+            <label class="upload-dropzone" for="sigUploadInput">
+              <input type="file" id="sigUploadInput" accept="image/*" hidden />
+              <span id="uploadLabelText">Нажмите, чтобы выбрать изображение подписи</span>
+            </label>
+            <div class="upload-options" id="uploadOptions" style="display: none;">
+              <label class="checkbox-row">
+                <input type="checkbox" id="removeWhiteBg" checked />
+                <span>Автоматически убрать белый фон</span>
+              </label>
+              <div class="field">
+                <label for="uploadScale">Размер подписи: <span id="uploadScaleVal">100%</span></label>
+                <input type="range" id="uploadScale" min="50" max="160" value="100" />
+              </div>
+              <button type="button" class="text-btn danger" id="clearUploadBtn">Удалить загруженную подпись</button>
+            </div>
+          </div>
+
+          <!-- Mode: Draw -->
+          <div class="sig-pane" id="pane-draw">
+            <p class="hint">
+              Нарисуйте подпись мышкой или пальцем — она сразу сохранится.
+            </p>
+            <div class="draw-box">
+              <canvas id="drawCanvas" width="360" height="120"></canvas>
+            </div>
+            <div class="draw-actions">
+              <div class="ink-colors">
+                <button type="button" class="ink-btn active" data-color="#5a2327" title="Бордовые чернила" style="background:#5a2327;"></button>
+                <button type="button" class="ink-btn" data-color="#1b1f29" title="Чёрные чернила" style="background:#1b1f29;"></button>
+                <button type="button" class="ink-btn" data-color="#1d3566" title="Синие чернила" style="background:#1d3566;"></button>
+              </div>
+              <button type="button" class="text-btn danger" id="clearDrawBtn">Очистить</button>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <!-- Sticky Export Footer -->
+      <footer class="editor-footer">
+        <button type="button" class="primary-btn" id="downloadPngBtn">
+          Скачать PNG
+        </button>
+        <button type="button" class="secondary-btn" id="copyPngBtn">
+          Копировать фото
+        </button>
+        <button type="button" class="icon-btn" id="printBtn" title="Печать или сохранить как PDF">
+          PDF
+        </button>
+      </footer>
+    </aside>
+
+    <!-- Right Preview Workspace -->
+    <main class="preview-workspace">
+      <div class="preview-toolbar">
+        <span class="preview-label">Предпросмотр документа (A4)</span>
+        <div class="zoom-controls">
+          <button type="button" class="zoom-btn active" data-zoom="fit">По экрану</button>
+          <button type="button" class="zoom-btn" data-zoom="1">100%</button>
+        </div>
+      </div>
+
+      <div class="preview-stage" id="previewStage">
+        <div class="sheet-wrapper" id="sheetWrapper">
+          <!-- A4 Document Sheet (794 x 1123 logical px) -->
+          <article class="ems-sheet" id="emsSheet">
+            <!-- Faint Background Watermark -->
+            <div class="sheet-watermark" aria-hidden="true">
+              <svg viewBox="0 0 100 100">
+                <use href="#star-of-life-red"></use>
+              </svg>
+            </div>
+
+            <!-- Header -->
+            <header class="doc-header">
+              <div class="doc-header-left">
+                <svg class="doc-shield" viewBox="0 0 100 116" aria-hidden="true">
+                  <use href="#ems-shield"></use>
+                </svg>
+                <div class="doc-org-titles">
+                  <div class="doc-org-ru">
+                    ЭКСТРЕННАЯ МЕДИЦИНСКАЯ СЛУЖБА ШТАТА<br />САН-АНДРЕАС
+                  </div>
+                  <div class="doc-org-en">
+                    EMERGENCY MEDICAL SERVICE · STATE OF SAN ANDREAS
+                  </div>
+                </div>
+              </div>
+              <svg class="doc-star-right" viewBox="0 0 100 100" aria-hidden="true">
+                <use href="#star-of-life-red"></use>
+              </svg>
+            </header>
+
+            <!-- ECG Heartbeat Line -->
+            <div class="ecg-divider" aria-hidden="true">
+              <svg viewBox="0 0 794 38" preserveAspectRatio="none">
+                <path
+                  d="M0 20 L55 20 L62 17 L68 20 L74 20 L77 25 L82 4 L87 33 L91 20 L98 20 L105 14 L112 20
+                     L195 20 L202 17 L208 20 L214 20 L217 25 L222 4 L227 33 L231 20 L238 20 L245 14 L252 20
+                     L335 20 L342 17 L348 20 L354 20 L357 25 L362 4 L367 33 L371 20 L378 20 L385 14 L392 20
+                     L475 20 L482 17 L488 20 L494 20 L497 25 L502 4 L507 33 L511 20 L518 20 L525 14 L532 20
+                     L615 20 L622 17 L628 20 L634 20 L637 25 L642 4 L647 33 L651 20 L658 20 L665 14 L672 20
+                     L755 20 L762 17 L768 20 L774 20 L777 25 L782 4 L787 33 L791 20 L794 20"
+                  fill="none"
+                  stroke="#8e1b22"
+                  stroke-width="1.8"
+                  stroke-linejoin="round"
+                  stroke-linecap="round"
+                />
+              </svg>
+            </div>
+
+            <!-- Metadata Pills -->
+            <div class="doc-pills">
+              <span class="doc-pill" id="previewOrderNum">№ 0/EMS</span>
+              <span class="doc-pill" id="previewDate">«30» ноября 2026 года</span>
+              <span class="doc-pill" id="previewCity">г. Лос-Сантос</span>
+            </div>
+
+            <!-- Main Content -->
+            <div class="doc-body">
+              <div class="doc-title-kicker">ПРИКАЗ</div>
+              <h2 class="doc-title-main">О кадровых изменениях</h2>
+
+              <p class="doc-preamble">
+                Руководствуясь Трудовым кодексом штата Сан-Андреас, Законом «О деятельности Экстренной Медицинской Службы штата Сан-Андреас» и Уставом Emergency Medical Service,
+              </p>
+
+              <div class="doc-command-kicker">ПРИКАЗЫВАЮ:</div>
+
+              <div class="doc-items" id="previewItems"></div>
+
+              <div class="doc-closing">
+                <p>Контроль за исполнением настоящего приказа оставляю за собой.</p>
+                <p>Приказ вступает в силу с момента его подписания.</p>
+              </div>
+            </div>
+
+            <!-- Bottom Section: Stamp + Signature -->
+            <footer class="doc-footer">
+              <!-- Official Circular Stamp -->
+              <div class="doc-stamp" aria-hidden="true">
+                <svg viewBox="0 0 160 160">
+                  <defs>
+                    <path id="stampRingPath" d="M 80,80 m -53,0 a 53,53 0 1,1 106,0 a 53,53 0 1,1 -106,0" />
+                  </defs>
+                  <circle cx="80" cy="80" r="64" fill="none" stroke="#8e1b22" stroke-width="1.6" />
+                  <circle cx="80" cy="80" r="44" fill="none" stroke="#8e1b22" stroke-width="1.2" />
+                  <text fill="#8e1b22" font-family="Montserrat, Inter, sans-serif" font-size="8.6" font-weight="700" letter-spacing="1.25">
+                    <textPath href="#stampRingPath" startOffset="0%" textLength="326" lengthAdjust="spacing">
+                      EMERGENCY MEDICAL SERVICE ★ STATE OF SAN ANDREAS ★&#160;
+                    </textPath>
+                  </text>
+                  <use href="#ems-shield" x="50" y="45" width="60" height="70" />
+                </svg>
+              </div>
+
+              <!-- Signer Block -->
+              <div class="doc-signature-block">
+                <div class="doc-signer-title" id="previewSignerTitle">
+                  Заместитель Главного врача Экстренной медицинской службы штата Сан-Андреас
+                </div>
+                <div class="doc-signature-slot" id="previewSignatureSlot"></div>
+                <div class="doc-signature-line"></div>
+                <div class="doc-signer-name" id="previewSignerName">Excite Undertaker</div>
+              </div>
+            </footer>
+          </article>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- Toast notification -->
+  <div class="toast" id="toast"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
