@@ -1,9 +1,11 @@
 // ============================================================
-// EMS Order Generator — State, Persistence, Preview & Export
+// EMS Order Generator — State, Supabase Reports, Preview & Export
 // ============================================================
 
-const STORAGE_KEY = 'ems_order_generator_v5';
-const COOKIE_KEY = 'ems_signer_profile_v5';
+// Supabase: только publishable key в браузере. Secret key НЕ использовать во фронтенде.
+const SUPABASE_URL = 'https://gajepgrpkbeqahelxdrd.supabase.co';
+const SUPABASE_ANON_KEY = 'sb_publishable__-TzhmYG4Sc1PEbV8Ux8xw_VkWVhR5p';
+const SUPABASE_REPORTS = `${SUPABASE_URL}/rest/v1/weekly_reports`;
 
 const POSITIONS = [
   'Заведующего отделением',
@@ -18,6 +20,122 @@ const DEPARTMENTS = [
   'Medical Supply Division (MSD)',
   'Event',
 ];
+
+/** Short department codes used in UI and storage */
+const DEPT_SHORT = {
+  HA: 'Hospital Administration (HA)',
+  MED: 'Medical Education Department (MED)',
+  PSID: 'Personnel Supply and Inspection Department (PSID)',
+  PRMD: 'Paramedical (PRMD)',
+  MSD: 'Medical Supply Division (MSD)',
+  Event: 'Event',
+};
+
+/**
+ * Пароли отделов хранятся в Supabase (таблица dept_passwords).
+ * Управление: Dashboard → Table Editor → dept_passwords.
+ * На сайте пароли не прописаны — проверка через RPC resolve_dept_password.
+ */
+
+const DEPT_ORDER = ['PRMD', 'HA', 'MED', 'Event', 'PSID', 'MSD'];
+
+/** Дни недели для отчёта PRMD */
+const WEEK_DAYS = [
+  { key: 'mon', label: 'Понедельник' },
+  { key: 'tue', label: 'Вторник' },
+  { key: 'wed', label: 'Среда' },
+  { key: 'thu', label: 'Четверг' },
+  { key: 'fri', label: 'Пятница' },
+  { key: 'sat', label: 'Суббота' },
+  { key: 'sun', label: 'Воскресенье' },
+];
+
+/** Числовые поля PRMD (на каждый день + итог за неделю) */
+const PRMD_DAY_FIELDS = [
+  { key: 'pmp', label: 'ПМП' },
+  { key: 'exams', label: 'Осмотры' },
+  { key: 'injections', label: 'Уколы' },
+  { key: 'tests', label: 'Тесты' },
+  { key: 'medCards', label: 'Мед. карты' },
+  { key: 'reportsAccepted', label: 'Принято отчётов' },
+  { key: 'reportsRejected', label: 'Не принято отчётов' },
+];
+
+/**
+ * Схемы полей еженедельных отчётов по отделам.
+ * type: number | text | link | textarea
+ * link — в форме вводится URL; в просмотре сам label становится кликабельной ссылкой
+ * PRMD: дневная разбивка (WEEK_DAYS + PRMD_DAY_FIELDS), author отдельно
+ */
+const REPORT_SCHEMAS = {
+  PRMD: [
+    { key: 'author', label: 'Имя Фамилия составителя отчёта', type: 'text', full: true },
+  ],
+  HA: [
+    { key: 'accepted', label: 'Принято в отделение (чел.)', type: 'number' },
+    { key: 'internshipReport', label: 'Отчёт о заявлениях на стажировку', type: 'link', full: true },
+    { key: 'excluded', label: 'Исключено из отделения (чел.)', type: 'number' },
+    { key: 'checks1020', label: 'Проведено проверок 10-20', type: 'number' },
+    { key: 'checks1020Report', label: 'Отчёт о проверках 10-20', type: 'link', full: true },
+    { key: 'fieldChecksASMP', label: 'Проведено выездных проверок АСМП', type: 'number' },
+    { key: 'fieldChecksASMPReport', label: 'Отчёт о выездных проверках АСМП', type: 'link', full: true },
+    { key: 'absenteeSearches', label: 'Проведено поисков прогульщиков', type: 'number' },
+    { key: 'patrolsReport', label: 'Отчёт о объездах', type: 'link', full: true },
+    { key: 'dutyHours', label: 'Проведено часов дежурства в городском и окружном госпиталях', type: 'number' },
+    { key: 'blsControl', label: 'Контроль БЛС', type: 'link', full: true },
+    { key: 'bsshControl', label: 'Контроль БСШ', type: 'link', full: true },
+    { key: 'restRoomChecks', label: 'Проведено проверок комнаты отдыха', type: 'number' },
+    { key: 'restRoomReport', label: 'Проверка КО', type: 'link', full: true },
+    { key: 'examControls', label: 'Проконтролировано экзаменов', type: 'number' },
+    { key: 'examControlReport', label: 'Контроль экзамена', type: 'link', full: true },
+    { key: 'recertifications', label: 'Проведено переаттестаций', type: 'number' },
+    { key: 'warnings', label: 'Выдано предупреждений', type: 'number' },
+    { key: 'reprimands', label: 'Выдано выговоров', type: 'number' },
+    { key: 'strictReprimands', label: 'Выдано строгих выговоров', type: 'number' },
+    { key: 'sentToRecert', label: 'Направлено на переаттестацию', type: 'number' },
+    { key: 'author', label: 'Имя Фамилия составителя отчёта', type: 'text', full: true },
+  ],
+  MED: [
+    { key: 'interviews', label: 'Проведено собеседований', type: 'number' },
+    { key: 'staffReportsChecked', label: 'Проверено отчетов сотрудников отделения MED', type: 'number' },
+    { key: 'introLectures', label: 'Проведено вступительных лекций для академиков', type: 'number' },
+    { key: 'acceptedAcademics', label: 'Принятых академиков по собеседованию (включая электронные заявки)', type: 'number' },
+    { key: 'licenses', label: 'Принято лицензий (принято / не сдано)', type: 'text', full: true },
+    { key: 'charterExams', label: 'Принято экзаменов по уставу (принято / не сдано)', type: 'text', full: true },
+    { key: 'promotionReports', label: 'Проверено отчетов на повышение сотрудников Academy (принято / не сдано)', type: 'text', full: true },
+    { key: 'author', label: 'Имя Фамилия составителя отчёта', type: 'text', full: true },
+  ],
+  Event: [
+    { key: 'accepted', label: 'Принято в отдел (чел.)', type: 'number' },
+    { key: 'govLectures', label: 'Проведено лекций на медицинскую тему для гос. структур', type: 'number' },
+    { key: 'eventsParticipation', label: 'Принято участие в мероприятиях и глобальных мероприятиях от других структур', type: 'number' },
+    { key: 'emsInteractives', label: 'Проведено успешно интерактивов для сотрудников EMS', type: 'number' },
+    { key: 'author', label: 'Имя Фамилия составителя отчёта', type: 'text', full: true },
+  ],
+  PSID: [
+    { key: 'govStaffChecks', label: 'Было проведено проверок персонала гос. структур', type: 'number' },
+    { key: 'nonGovStaffChecks', label: 'Было проведено проверок персонала не гос. структур', type: 'number' },
+    { key: 'drugDependency', label: 'Сотрудников с наркозависимостью', type: 'number' },
+    { key: 'expiredMedCards', label: 'Просроченных мед. карт', type: 'number' },
+    { key: 'noShowChecks', label: 'Не явились на проверку персонала', type: 'number' },
+    { key: 'staffBuildingChecks', label: 'Проведено проверок персонала и здания', type: 'textarea', full: true },
+    { key: 'npoBuildingChecks', label: 'Проведено проверок здания некоммерческих организаций', type: 'textarea', full: true },
+    { key: 'workoffs', label: 'Проведено отработок', type: 'number' },
+    { key: 'medEquipmentCheck', label: 'Проверка медицинского оборудования', type: 'text', full: true },
+    { key: 'clubRoomCheck', label: 'Проверка клубного помещения', type: 'text', full: true },
+    { key: 'gymPostCheck', label: 'Проверка помещений спортзалов и почтовых отделений', type: 'text', full: true },
+    { key: 'ecoFactorsCheck', label: 'Проверка экологических факторов', type: 'text', full: true },
+    { key: 'staffMedCardChecks', label: 'Проверок мед.карт сотрудников', type: 'number' },
+    { key: 'govMedPrograms', label: 'Проведенных мед. гос. программ', type: 'number' },
+    { key: 'govInterviews', label: 'Участие в собеседовании гос.структур', type: 'number' },
+    { key: 'lectures', label: 'Лекции', type: 'number' },
+    { key: 'inmateChecks', label: 'Проверок заключенных', type: 'number' },
+    { key: 'author', label: 'Имя Фамилия составителя отчёта', type: 'text', full: true },
+  ],
+  MSD: [
+    { key: 'author', label: 'Имя Фамилия составителя отчёта', type: 'text', full: true },
+  ],
+};
 
 const MONTHS_GENITIVE = [
   'января',
@@ -82,30 +200,6 @@ function formatSignatureName(fullName, useInitials) {
   return `${firstInitial}. ${surname}`;
 }
 
-function setCookie(name, value, days = 365) {
-  try {
-    const expires = new Date(Date.now() + days * 864e5).toUTCString();
-    document.cookie = `${name}=${encodeURIComponent(value)}; expires=${expires}; path=/; SameSite=Lax`;
-  } catch {
-    // Ignore cookie errors on restricted origins
-  }
-}
-
-function getCookie(name) {
-  try {
-    const prefix = `${name}=`;
-    const parts = document.cookie.split('; ');
-    for (const part of parts) {
-      if (part.startsWith(prefix)) {
-        return decodeURIComponent(part.slice(prefix.length));
-      }
-    }
-  } catch {
-    // Ignore cookie errors
-  }
-  return null;
-}
-
 function showToast(message) {
   const toast = document.getElementById('toast');
   toast.textContent = message;
@@ -155,63 +249,11 @@ let state = {
 };
 
 function loadPersistedState() {
-  let saved = null;
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (raw) saved = JSON.parse(raw);
-  } catch {
-    // Fallback to cookie below
-  }
-
-  if (!saved) {
-    const cookieRaw = getCookie(COOKIE_KEY);
-    if (cookieRaw) {
-      try {
-        saved = JSON.parse(cookieRaw);
-      } catch {
-        saved = null;
-      }
-    }
-  }
-
-  if (saved && typeof saved === 'object') {
-    state = {
-      ...state,
-      ...saved,
-      orderDate: saved.orderDate || getTodayISO(),
-      items: Array.isArray(saved.items) && saved.items.length > 0 ? saved.items : [createItem()],
-    };
-  } else {
-    // Persist initial generated signatureSeed immediately so it stays fixed for this user
-    savePersistedState();
-  }
+  // localStorage убран: сайт общий. Черновик приказа живёт только в памяти вкладки.
 }
 
 function savePersistedState() {
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-  } catch {
-    // If localStorage quota exceeded, save without large raw image
-    try {
-      const compact = { ...state, uploadedSignatureRaw: '' };
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(compact));
-    } catch {
-      // Ignore
-    }
-  }
-
-  // Mirror lightweight signer profile in cookie as requested
-  const cookieProfile = {
-    orderNumber: state.orderNumber,
-    city: state.city,
-    signerName: state.signerName,
-    signerTitle: state.signerTitle,
-    signatureMode: state.signatureMode,
-    signatureStyleIndex: state.signatureStyleIndex,
-    signatureSeed: state.signatureSeed,
-    useInitials: state.useInitials,
-  };
-  setCookie(COOKIE_KEY, JSON.stringify(cookieProfile));
+  // no-op — state обновляется в памяти, без локального хранилища
 }
 
 // ---------- DOM Elements ----------
@@ -247,6 +289,25 @@ const els = {
   previewStage: document.getElementById('previewStage'),
   sheetWrapper: document.getElementById('sheetWrapper'),
   emsSheet: document.getElementById('emsSheet'),
+  // Weekly reports
+  leaveReportBtn: document.getElementById('leaveReportBtn'),
+  viewReportsBtn: document.getElementById('viewReportsBtn'),
+  reportPinModal: document.getElementById('reportPinModal'),
+  reportPinInput: document.getElementById('reportPinInput'),
+  reportPinHint: document.getElementById('reportPinHint'),
+  reportPinCancelBtn: document.getElementById('reportPinCancelBtn'),
+  reportPinSubmitBtn: document.getElementById('reportPinSubmitBtn'),
+  reportFormScreen: document.getElementById('reportFormScreen'),
+  reportFormBackBtn: document.getElementById('reportFormBackBtn'),
+  reportFormDeptLabel: document.getElementById('reportFormDeptLabel'),
+  weeklyReportForm: document.getElementById('weeklyReportForm'),
+  reportDynamicFields: document.getElementById('reportDynamicFields'),
+  reportFormCancelBtn: document.getElementById('reportFormCancelBtn'),
+  reportsViewScreen: document.getElementById('reportsViewScreen'),
+  reportsViewBackBtn: document.getElementById('reportsViewBackBtn'),
+  reportsTabs: document.getElementById('reportsTabs'),
+  reportsList: document.getElementById('reportsList'),
+  reportsEmpty: document.getElementById('reportsEmpty'),
   previewOrderNum: document.getElementById('previewOrderNum'),
   previewDate: document.getElementById('previewDate'),
   previewCity: document.getElementById('previewCity'),
@@ -1213,15 +1274,570 @@ function openEditorView() {
 
 function openMainMenuView() {
   els.appShell.classList.add('is-hidden');
+  hideReportScreens();
   // Reset menu animation cleanly so it replays smoothly on return
   els.mainMenuScreen.classList.remove('is-active');
   void els.mainMenuScreen.offsetWidth;
   els.mainMenuScreen.classList.add('is-active');
 }
 
+// ---------- Weekly Reports ----------
+
+let currentReportDept = null; // short code, e.g. 'PRMD'
+let activeReportsTab = 'ALL';
+
+function supabaseHeaders(extra = {}) {
+  return {
+    apikey: SUPABASE_ANON_KEY,
+    'Content-Type': 'application/json',
+    Prefer: 'return=representation',
+    ...extra,
+  };
+}
+
+/** Загрузка всех отчётов из Supabase */
+async function loadReports() {
+  try {
+    const res = await fetch(`${SUPABASE_REPORTS}?select=*&order=created_at.desc`, {
+      headers: supabaseHeaders(),
+    });
+    if (!res.ok) {
+      const errText = await res.text().catch(() => '');
+      console.error('Supabase loadReports', res.status, errText);
+      showToast('Не удалось загрузить отчёты. Выполните supabase_setup.sql в SQL Editor.');
+      return [];
+    }
+    const rows = await res.json();
+    return (Array.isArray(rows) ? rows : []).map((row) => ({
+      id: row.id,
+      dept: row.dept,
+      deptFull: row.dept_full || DEPT_SHORT[row.dept] || row.dept,
+      weekStart: row.week_start,
+      weekEnd: row.week_end,
+      fields: row.fields || {},
+      createdAt: row.created_at,
+    }));
+  } catch (err) {
+    console.error(err);
+    showToast('Ошибка сети при загрузке отчётов');
+    return [];
+  }
+}
+
+/** Сохранение одного отчёта в Supabase */
+async function saveReportToCloud(report) {
+  const body = {
+    dept: report.dept,
+    dept_full: report.deptFull,
+    week_start: report.weekStart,
+    week_end: report.weekEnd,
+    fields: report.fields,
+    author: (report.fields && report.fields.author) || null,
+  };
+  const res = await fetch(SUPABASE_REPORTS, {
+    method: 'POST',
+    headers: supabaseHeaders(),
+    body: JSON.stringify(body),
+  });
+  if (!res.ok) {
+    const errText = await res.text().catch(() => '');
+    console.error('Supabase saveReport', res.status, errText);
+    throw new Error(errText || `HTTP ${res.status}`);
+  }
+  return res.json();
+}
+
+/** Проверка пароля отдела через Supabase RPC (пароли в коде не хранятся) */
+async function resolveDeptByPassword(password) {
+  const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/resolve_dept_password`, {
+    method: 'POST',
+    headers: supabaseHeaders(),
+    body: JSON.stringify({ p_password: password }),
+  });
+  if (!res.ok) {
+    const errText = await res.text().catch(() => '');
+    console.error('resolve_dept_password', res.status, errText);
+    throw new Error(errText || `HTTP ${res.status}`);
+  }
+  const data = await res.json();
+  // PostgREST returns plain text string or null
+  if (data == null || data === '') return null;
+  return typeof data === 'string' ? data : null;
+}
+
+function hideReportScreens() {
+  els.reportFormScreen.classList.add('is-hidden');
+  els.reportsViewScreen.classList.add('is-hidden');
+  els.reportPinModal.classList.add('is-hidden');
+  els.reportPinModal.setAttribute('aria-hidden', 'true');
+}
+
+function openReportPinModal() {
+  els.reportPinInput.value = '';
+  els.reportPinModal.classList.remove('is-hidden');
+  els.reportPinModal.setAttribute('aria-hidden', 'false');
+  setTimeout(() => els.reportPinInput.focus(), 50);
+}
+
+function closeReportPinModal() {
+  els.reportPinModal.classList.add('is-hidden');
+  els.reportPinModal.setAttribute('aria-hidden', 'true');
+}
+
+function sanitizeUrl(raw) {
+  const s = String(raw || '').trim();
+  if (!s) return '';
+  try {
+    const u = new URL(s);
+    if (u.protocol !== 'http:' && u.protocol !== 'https:') return '';
+    return u.href;
+  } catch {
+    return '';
+  }
+}
+
+function buildReportFormFields(deptShort) {
+  const schema = REPORT_SCHEMAS[deptShort] || [];
+  const end = new Date();
+  const start = new Date();
+  start.setDate(end.getDate() - 6);
+  const toISO = (d) => d.toISOString().slice(0, 10);
+
+  const weekHtml = `
+    <div class="field-group">
+      <label class="field-label" for="reportWeekStart">Начало недели</label>
+      <input type="date" id="reportWeekStart" class="field-input" required value="${toISO(start)}" />
+    </div>
+    <div class="field-group">
+      <label class="field-label" for="reportWeekEnd">Конец недели</label>
+      <input type="date" id="reportWeekEnd" class="field-input" required value="${toISO(end)}" />
+    </div>`;
+
+  // PRMD: отдельные блоки по дням недели + итоги считаются при сохранении/просмотре
+  if (deptShort === 'PRMD') {
+    const daysHtml = WEEK_DAYS.map((day) => {
+      const dayFields = PRMD_DAY_FIELDS.map((f) => {
+        const id = `rf_${day.key}_${f.key}`;
+        return `
+          <div class="field-group">
+            <label class="field-label" for="${id}">${escapeHtml(f.label)}</label>
+            <input type="number" id="${id}" class="field-input" data-day="${day.key}" data-key="${f.key}" data-type="number" min="0" step="1" max="999999" placeholder="0" />
+          </div>`;
+      }).join('');
+      return `
+        <div class="prmd-day-block full-width" data-day="${day.key}">
+          <h3 class="prmd-day-title">${escapeHtml(day.label)}</h3>
+          <div class="prmd-day-grid">${dayFields}</div>
+        </div>`;
+    }).join('');
+
+    const authorField = schema.find((f) => f.key === 'author');
+    const authorHtml = authorField
+      ? `
+        <div class="field-group full-width">
+          <label class="field-label" for="rf_author">${escapeHtml(authorField.label)}</label>
+          <input type="text" id="rf_author" class="field-input" data-key="author" data-type="text" placeholder="" maxlength="200" />
+        </div>`
+      : '';
+
+    els.reportDynamicFields.innerHTML = weekHtml + daysHtml + authorHtml;
+    return;
+  }
+
+  const fieldsHtml = schema
+    .map((field) => {
+      const fullClass = field.full ? ' full-width' : '';
+      const id = `rf_${field.key}`;
+      if (field.type === 'textarea') {
+        return `
+          <div class="field-group${fullClass}">
+            <label class="field-label" for="${id}">${escapeHtml(field.label)}</label>
+            <textarea id="${id}" class="field-input field-textarea" rows="4" data-key="${field.key}" data-type="textarea" placeholder="Текст и ссылки…" maxlength="4000"></textarea>
+          </div>`;
+      }
+      if (field.type === 'link') {
+        return `
+          <div class="field-group${fullClass}">
+            <label class="field-label" for="${id}">${escapeHtml(field.label)} — вставьте ссылку</label>
+            <input type="url" id="${id}" class="field-input" data-key="${field.key}" data-type="link" placeholder="https://…" maxlength="500" />
+          </div>`;
+      }
+      if (field.type === 'number') {
+        return `
+          <div class="field-group${fullClass}">
+            <label class="field-label" for="${id}">${escapeHtml(field.label)}</label>
+            <input type="number" id="${id}" class="field-input" data-key="${field.key}" data-type="number" min="0" step="1" max="999999" placeholder="0" />
+          </div>`;
+      }
+      return `
+        <div class="field-group${fullClass}">
+          <label class="field-label" for="${id}">${escapeHtml(field.label)}</label>
+          <input type="text" id="${id}" class="field-input" data-key="${field.key}" data-type="text" placeholder="" maxlength="200" />
+        </div>`;
+    })
+    .join('');
+
+  const msdNote =
+    deptShort === 'MSD'
+      ? `<div class="field-group full-width"><p class="modal-hint" style="margin:0">Поля отчёта MSD пока не заданы. Укажите период и имя — остальное добавим позже.</p></div>`
+      : '';
+
+  els.reportDynamicFields.innerHTML = weekHtml + msdNote + fieldsHtml;
+}
+
+function openReportForm(deptShort) {
+  currentReportDept = deptShort;
+  const fullName = DEPT_SHORT[deptShort] || deptShort;
+  els.reportFormDeptLabel.textContent = deptShort;
+  els.reportFormDeptLabel.title = fullName;
+
+  buildReportFormFields(deptShort);
+
+  els.mainMenuScreen.classList.remove('is-active');
+  els.appShell.classList.add('is-hidden');
+  els.reportsViewScreen.classList.add('is-hidden');
+  els.reportFormScreen.classList.remove('is-hidden');
+  closeReportPinModal();
+}
+
+function parseNumberInput(val) {
+  const n = val === '' ? null : Number(val);
+  return n !== null && Number.isFinite(n) && n >= 0 ? Math.min(n, 999999) : null;
+}
+
+function collectReportFields() {
+  const fields = {};
+
+  // PRMD: дни недели
+  if (currentReportDept === 'PRMD') {
+    const days = {};
+    WEEK_DAYS.forEach((day) => {
+      days[day.key] = {};
+    });
+    els.reportDynamicFields.querySelectorAll('[data-day][data-key]').forEach((el) => {
+      const day = el.dataset.day;
+      const key = el.dataset.key;
+      if (!days[day]) days[day] = {};
+      days[day][key] = parseNumberInput((el.value || '').trim());
+    });
+    fields.days = days;
+
+    const authorEl = els.reportDynamicFields.querySelector('[data-key="author"]');
+    if (authorEl) {
+      fields.author = (authorEl.value || '').trim().replace(/[<>]/g, '').slice(0, 200);
+    }
+    return fields;
+  }
+
+  const nodes = els.reportDynamicFields.querySelectorAll('[data-key]');
+  nodes.forEach((el) => {
+    const key = el.dataset.key;
+    const type = el.dataset.type;
+    let val = (el.value || '').trim();
+    if (type === 'number') {
+      fields[key] = parseNumberInput(val);
+    } else if (type === 'link') {
+      fields[key] = sanitizeUrl(val);
+    } else {
+      fields[key] = val.replace(/[<>]/g, '').slice(0, type === 'textarea' ? 4000 : 200);
+    }
+  });
+  return fields;
+}
+
+async function submitWeeklyReport(e) {
+  e.preventDefault();
+  if (!currentReportDept) {
+    showToast('Отдел не определён');
+    return;
+  }
+  const weekStartEl = document.getElementById('reportWeekStart');
+  const weekEndEl = document.getElementById('reportWeekEnd');
+  const weekStart = weekStartEl ? weekStartEl.value : '';
+  const weekEnd = weekEndEl ? weekEndEl.value : '';
+  if (!weekStart || !weekEnd || !/^\d{4}-\d{2}-\d{2}$/.test(weekStart) || !/^\d{4}-\d{2}-\d{2}$/.test(weekEnd)) {
+    showToast('Укажите корректный период недели');
+    return;
+  }
+
+  const fields = collectReportFields();
+  if (!fields.author) {
+    showToast('Укажите имя и фамилию составителя');
+    return;
+  }
+
+  const report = {
+    dept: currentReportDept,
+    deptFull: DEPT_SHORT[currentReportDept] || currentReportDept,
+    weekStart,
+    weekEnd,
+    fields,
+  };
+
+  const submitBtn = els.weeklyReportForm && els.weeklyReportForm.querySelector('[type="submit"]');
+  if (submitBtn) submitBtn.disabled = true;
+  try {
+    await saveReportToCloud(report);
+    showToast(`Отчёт ${currentReportDept} сохранён в облако`);
+    openMainMenuView();
+  } catch (err) {
+    showToast('Не удалось сохранить отчёт. Выполните supabase_setup.sql в SQL Editor.');
+  } finally {
+    if (submitBtn) submitBtn.disabled = false;
+  }
+}
+
+function formatWeekRange(start, end) {
+  if (!start && !end) return '—';
+  const fmt = (iso) => {
+    if (!iso) return '…';
+    const [y, m, d] = iso.split('-');
+    return `${d}.${m}.${y}`;
+  };
+  return `${fmt(start)} — ${fmt(end)}`;
+}
+
+function linkifyOrText(value) {
+  if (value == null || value === '') return '';
+  const str = String(value).trim();
+  const safeUrl = sanitizeUrl(str);
+  if (safeUrl && /^https?:\/\/\S+$/i.test(str)) {
+    return `<a class="report-link" href="${escapeHtml(safeUrl)}" target="_blank" rel="noopener noreferrer">${escapeHtml(safeUrl)}</a>`;
+  }
+  const withLinks = escapeHtml(str).replace(/(https?:\/\/[^\s<]+)/gi, (url) => {
+    const ok = sanitizeUrl(url);
+    if (!ok) return escapeHtml(url);
+    return `<a class="report-link" href="${escapeHtml(ok)}" target="_blank" rel="noopener noreferrer">${escapeHtml(ok)}</a>`;
+  });
+  return withLinks;
+}
+
+function sumPrmdMetric(days, metricKey) {
+  if (!days || typeof days !== 'object') return 0;
+  let sum = 0;
+  WEEK_DAYS.forEach((d) => {
+    const v = days[d.key] && days[d.key][metricKey];
+    if (typeof v === 'number' && Number.isFinite(v)) sum += v;
+  });
+  return sum;
+}
+
+function renderReportFieldRows(report) {
+  const schema = REPORT_SCHEMAS[report.dept] || [];
+  const data = report.fields || {};
+  if (!report.fields && (report.achievements || report.issues || report.comment)) {
+    return [
+      report.achievements ? fieldRow('Достижения', report.achievements, 'text') : '',
+      report.issues ? fieldRow('Проблемы', report.issues, 'text') : '',
+      report.comment ? fieldRow('Комментарий', report.comment, 'text') : '',
+    ].join('');
+  }
+
+  // PRMD: по дням + блок «Итого за неделю»
+  if (report.dept === 'PRMD' && data.days) {
+    const dayBlocks = WEEK_DAYS.map((day) => {
+      const dayData = data.days[day.key] || {};
+      const rows = PRMD_DAY_FIELDS.map((f) => {
+        const val = dayData[f.key];
+        if (val === null || val === undefined || val === '') return '';
+        return fieldRow(f.label, val, 'number');
+      }).join('');
+      if (!rows) return '';
+      return `<div class="prmd-day-view">
+        <h4 class="prmd-day-view-title">${escapeHtml(day.label)}</h4>
+        ${rows}
+      </div>`;
+    }).join('');
+
+    const totalsRows = PRMD_DAY_FIELDS.map((f) => {
+      const total = sumPrmdMetric(data.days, f.key);
+      return fieldRow(f.label, total, 'number');
+    }).join('');
+
+    const authorRow =
+      data.author != null && data.author !== ''
+        ? fieldRow('Имя Фамилия составителя отчёта', data.author, 'text')
+        : '';
+
+    return `${dayBlocks}
+      <div class="prmd-totals-view">
+        <h4 class="prmd-day-view-title">Итого за неделю</h4>
+        ${totalsRows}
+      </div>
+      ${authorRow}`;
+  }
+
+  // Обычные отделы / старый формат PRMD без days
+  const fromSchema = schema
+    .map((f) => {
+      const val = data[f.key];
+      if (val === null || val === undefined || val === '') return '';
+      return fieldRow(f.label, val, f.type);
+    })
+    .join('');
+
+  if (report.dept === 'PRMD' && !data.days) {
+    const legacy = PRMD_DAY_FIELDS.filter((f) => data[f.key] != null && data[f.key] !== '')
+      .map((f) => fieldRow(f.label, data[f.key], 'number'))
+      .join('');
+    return legacy + fromSchema;
+  }
+
+  return fromSchema;
+}
+
+function fieldRow(label, value, type) {
+  // link-поля: сам заголовок — кликабельная ссылка (не категория + URL)
+  if (type === 'link') {
+    const href = sanitizeUrl(value);
+    if (!href) return '';
+    return `<div class="report-card-section report-card-section--link">
+      <p><a class="report-link report-link-label" href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer">${escapeHtml(label)}</a></p>
+    </div>`;
+  }
+  const body = type === 'textarea' || type === 'text' ? linkifyOrText(value) : escapeHtml(String(value));
+  return `<div class="report-card-section"><h4>${escapeHtml(label)}</h4><p>${body}</p></div>`;
+}
+
+async function renderReportsView(filterDept) {
+  activeReportsTab = filterDept || null;
+
+  els.reportsTabs.innerHTML = DEPT_ORDER.map((code) => {
+    const active = code === filterDept ? ' active' : '';
+    return `<button type="button" class="reports-tab${active}" data-dept="${code}">${code}</button>`;
+  }).join('');
+
+  els.reportsTabs.querySelectorAll('.reports-tab').forEach((btn) => {
+    btn.addEventListener('click', () => renderReportsView(btn.dataset.dept));
+  });
+
+  if (!filterDept) {
+    els.reportsList.innerHTML = '';
+    els.reportsEmpty.textContent = 'Выберите отдел, чтобы посмотреть отчёты.';
+    els.reportsEmpty.classList.remove('is-hidden');
+    return;
+  }
+
+  els.reportsEmpty.textContent = 'Загрузка…';
+  els.reportsEmpty.classList.remove('is-hidden');
+  els.reportsList.innerHTML = '';
+
+  const all = await loadReports();
+  const filtered = all.filter((r) => r.dept === filterDept);
+
+  if (!filtered.length) {
+    els.reportsList.innerHTML = '';
+    els.reportsEmpty.textContent = `Пока нет отчётов отдела ${filterDept}.`;
+    els.reportsEmpty.classList.remove('is-hidden');
+    return;
+  }
+  els.reportsEmpty.classList.add('is-hidden');
+
+  els.reportsList.classList.remove('reports-list-animate');
+  void els.reportsList.offsetWidth;
+  els.reportsList.classList.add('reports-list-animate');
+
+  els.reportsList.innerHTML = filtered
+    .map((r) => {
+      const author = (r.fields && r.fields.author) || '';
+      const metaBits = [r.deptFull || ''];
+      if (author) metaBits.push(`от ${author}`);
+      return `
+        <article class="report-card" data-report-id="${escapeHtml(String(r.id || ''))}">
+          <div class="report-card-header">
+            <span class="report-card-week">${escapeHtml(r.dept)} · ${formatWeekRange(r.weekStart, r.weekEnd)}</span>
+            <span class="report-card-meta">${escapeHtml(metaBits.filter(Boolean).join(' · '))}</span>
+          </div>
+          ${renderReportFieldRows(r)}
+          <p class="report-approval">Проверено и одобрено — Глав. врач Laska Pastlaw</p>
+        </article>`;
+    })
+    .join('');
+}
+
+function escapeHtml(str) {
+  return String(str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+function openReportsView() {
+  els.mainMenuScreen.classList.remove('is-active');
+  els.appShell.classList.add('is-hidden');
+  els.reportFormScreen.classList.add('is-hidden');
+  els.reportsViewScreen.classList.remove('is-hidden');
+  renderReportsView(null);
+}
+
+function bindReportEvents() {
+  if (els.leaveReportBtn) {
+    els.leaveReportBtn.addEventListener('click', openReportPinModal);
+  }
+  if (els.viewReportsBtn) {
+    els.viewReportsBtn.addEventListener('click', openReportsView);
+  }
+  if (els.reportPinCancelBtn) {
+    els.reportPinCancelBtn.addEventListener('click', closeReportPinModal);
+  }
+  if (els.reportPinSubmitBtn) {
+    els.reportPinSubmitBtn.addEventListener('click', async () => {
+      const password = (els.reportPinInput.value || '').trim();
+      if (!password) {
+        showToast('Введите пароль');
+        els.reportPinInput.focus();
+        return;
+      }
+      els.reportPinSubmitBtn.disabled = true;
+      try {
+        const dept = await resolveDeptByPassword(password);
+        if (!dept) {
+          showToast('Неверный пароль');
+          els.reportPinInput.focus();
+          return;
+        }
+        openReportForm(dept);
+      } catch (err) {
+        console.error(err);
+        showToast('Не удалось проверить пароль. Выполните supabase_setup.sql');
+      } finally {
+        els.reportPinSubmitBtn.disabled = false;
+      }
+    });
+  }
+  if (els.reportPinInput) {
+    els.reportPinInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        els.reportPinSubmitBtn.click();
+      }
+    });
+  }
+  if (els.reportFormBackBtn) {
+    els.reportFormBackBtn.addEventListener('click', openMainMenuView);
+  }
+  if (els.reportFormCancelBtn) {
+    els.reportFormCancelBtn.addEventListener('click', openMainMenuView);
+  }
+  if (els.weeklyReportForm) {
+    els.weeklyReportForm.addEventListener('submit', submitWeeklyReport);
+  }
+  if (els.reportsViewBackBtn) {
+    els.reportsViewBackBtn.addEventListener('click', openMainMenuView);
+  }
+  // Close modal on backdrop click
+  if (els.reportPinModal) {
+    els.reportPinModal.addEventListener('click', (e) => {
+      if (e.target === els.reportPinModal) closeReportPinModal();
+    });
+  }
+}
+
 function bindEvents() {
   els.enterEditorBtn.addEventListener('click', openEditorView);
   els.backToMenuBtn.addEventListener('click', openMainMenuView);
+  bindReportEvents();
 
   els.orderNumber.addEventListener('input', (e) => {
     state.orderNumber = e.target.value;

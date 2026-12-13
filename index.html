@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Генератор приказов EMS — State of San Andreas</title>
+  <title>EMS — Взаимодействие</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link
@@ -123,14 +123,71 @@
         </svg>
       </div>
       <h1 class="menu-title">Emergency Medical Service</h1>
-      <p class="menu-subtitle">STATE OF SAN ANDREAS · КАДРОВЫЕ ПРИКАЗЫ</p>
+      <p class="menu-subtitle">STATE OF SAN ANDREAS · ВЗАИМОДЕЙСТВИЕ</p>
     </div>
 
     <div class="menu-bottom">
-      <button type="button" class="menu-enter-btn" id="enterEditorBtn">
-        <span>Перейти к заполнению приказа</span>
-        <span class="menu-enter-arrow" aria-hidden="true">→</span>
-      </button>
+      <div class="menu-actions">
+        <button type="button" class="menu-enter-btn" id="enterEditorBtn">
+          <span>Перейти к заполнению приказа</span>
+          <span class="menu-enter-arrow" aria-hidden="true">→</span>
+        </button>
+        <button type="button" class="menu-secondary-btn" id="viewReportsBtn">
+          <span>Еженедельные отчёты</span>
+        </button>
+      </div>
+    </div>
+
+    <button type="button" class="menu-report-fab" id="leaveReportBtn" title="Оставить еженедельный отчёт">
+      <span class="menu-report-fab-icon" aria-hidden="true">📋</span>
+      <span class="menu-report-fab-text">Оставить еженедельный отчёт</span>
+    </button>
+  </section>
+
+  <!-- Weekly Report Access Modal -->
+  <div class="modal-overlay is-hidden" id="reportPinModal" aria-hidden="true">
+    <div class="modal-card" role="dialog" aria-labelledby="reportPinTitle">
+      <h2 class="modal-title" id="reportPinTitle">Доступ к отчёту</h2>
+      <p class="modal-desc">Введите пароль заведующего отделом (C). Пароль определяет отдел, за который можно сдать отчёт.</p>
+      <label class="field-label" for="reportPinInput">Пароль</label>
+      <input type="password" id="reportPinInput" class="field-input modal-input" maxlength="64" placeholder="••••••••" autocomplete="off" />
+      <p class="modal-hint" id="reportPinHint">Пароль выдаётся только заведующему своего отдела. Не передавайте его третьим лицам.</p>
+      <div class="modal-actions">
+        <button type="button" class="secondary-btn" id="reportPinCancelBtn">Отмена</button>
+        <button type="button" class="menu-enter-btn modal-confirm-btn" id="reportPinSubmitBtn">Продолжить</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Weekly Report Form Screen -->
+  <section class="report-screen is-hidden" id="reportFormScreen" aria-label="Форма еженедельного отчёта">
+    <div class="report-screen-inner">
+      <header class="report-screen-header">
+        <button type="button" class="back-menu-btn" id="reportFormBackBtn">← Меню</button>
+        <h2 class="report-screen-title">Еженедельный отчёт · <span id="reportFormDeptLabel">—</span></h2>
+      </header>
+      <form id="weeklyReportForm" class="report-form" autocomplete="off">
+        <div class="report-form-grid" id="reportDynamicFields">
+          <!-- fields rendered by JS per department -->
+        </div>
+        <div class="report-form-actions">
+          <button type="button" class="secondary-btn" id="reportFormCancelBtn">Отмена</button>
+          <button type="submit" class="menu-enter-btn">Сохранить отчёт</button>
+        </div>
+      </form>
+    </div>
+  </section>
+
+  <!-- Weekly Reports View Screen -->
+  <section class="report-screen is-hidden" id="reportsViewScreen" aria-label="Еженедельные отчёты">
+    <div class="report-screen-inner">
+      <header class="report-screen-header">
+        <button type="button" class="back-menu-btn" id="reportsViewBackBtn">← Меню</button>
+        <h2 class="report-screen-title">Еженедельные отчёты отделов</h2>
+      </header>
+      <div class="reports-tabs" id="reportsTabs" role="tablist"></div>
+      <div class="reports-list" id="reportsList"></div>
+      <p class="reports-empty" id="reportsEmpty">Выберите отдел, чтобы посмотреть отчёты.</p>
     </div>
   </section>
 
