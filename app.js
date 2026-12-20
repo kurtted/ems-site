@@ -61,11 +61,30 @@ const PRMD_DAY_FIELDS = [
   { key: 'reportsRejected', label: 'Не принято отчётов' },
 ];
 
+/** Поля одной гос. структуры в отчёте MSD */
+const MSD_STRUCTURE_FIELDS = [
+  { key: 'name', label: 'Гос. структура', type: 'text' },
+  { key: 'orderedPharmacies', label: 'Кол-во заказанных аптек', type: 'number' },
+  { key: 'deliveries', label: 'Кол-во поставок', type: 'number' },
+  { key: 'attacks', label: 'Кол-во нападений', type: 'number' },
+  { key: 'lostMeds', label: 'Кол-во потерянных медикаментов', type: 'number' },
+  { key: 'deliveredPharmacies', label: 'Кол-во доставленных аптек', type: 'number' },
+];
+
+/** Общие поля отчёта MSD (вне блоков гос. структур) */
+const MSD_COMMON_FIELDS = [
+  { key: 'inspections', label: 'Проведено осмотров', type: 'number' },
+  { key: 'pmp', label: 'Оказание ПМП', type: 'number' },
+  { key: 'warehouseInventory', label: 'Инвентаризация склада', type: 'text', full: true },
+  { key: 'author', label: 'Имя Фамилия составителя отчёта', type: 'text', full: true },
+];
+
 /**
  * Схемы полей еженедельных отчётов по отделам.
  * type: number | text | link | textarea
  * link — в форме вводится URL; в просмотре сам label становится кликабельной ссылкой
  * PRMD: дневная разбивка (WEEK_DAYS + PRMD_DAY_FIELDS), author отдельно
+ * MSD: динамические блоки гос. структур + общие поля
  */
 const REPORT_SCHEMAS = {
   PRMD: [
@@ -133,6 +152,9 @@ const REPORT_SCHEMAS = {
     { key: 'author', label: 'Имя Фамилия составителя отчёта', type: 'text', full: true },
   ],
   MSD: [
+    { key: 'inspections', label: 'Проведено осмотров', type: 'number' },
+    { key: 'pmp', label: 'Оказание ПМП', type: 'number' },
+    { key: 'warehouseInventory', label: 'Инвентаризация склада', type: 'text', full: true },
     { key: 'author', label: 'Имя Фамилия составителя отчёта', type: 'text', full: true },
   ],
 };
@@ -297,6 +319,9 @@ const els = {
   reportPinHint: document.getElementById('reportPinHint'),
   reportPinCancelBtn: document.getElementById('reportPinCancelBtn'),
   reportPinSubmitBtn: document.getElementById('reportPinSubmitBtn'),
+  reportConfirmModal: document.getElementById('reportConfirmModal'),
+  reportConfirmYesBtn: document.getElementById('reportConfirmYesBtn'),
+  reportConfirmNoBtn: document.getElementById('reportConfirmNoBtn'),
   reportFormScreen: document.getElementById('reportFormScreen'),
   reportFormBackBtn: document.getElementById('reportFormBackBtn'),
   reportFormDeptLabel: document.getElementById('reportFormDeptLabel'),
@@ -1370,6 +1395,7 @@ function hideReportScreens() {
   els.reportsViewScreen.classList.add('is-hidden');
   els.reportPinModal.classList.add('is-hidden');
   els.reportPinModal.setAttribute('aria-hidden', 'true');
+  closeReportConfirmModal();
 }
 
 function openReportPinModal() {
@@ -1444,6 +1470,44 @@ function buildReportFormFields(deptShort) {
     return;
   }
 
+  // MSD: динамические блоки гос. структур + общие поля
+  if (deptShort === 'MSD') {
+    const structuresWrap = `
+      <div class="field-group full-width msd-structures-section">
+        <div class="msd-structures-header">
+          <h3 class="msd-structures-title">Гос. структуры</h3>
+          <button type="button" class="add-item-btn" id="msdAddStructureBtn">+ Добавить гос. структуру</button>
+        </div>
+        <div id="msdStructuresContainer" class="msd-structures-container"></div>
+      </div>`;
+
+    const commonHtml = MSD_COMMON_FIELDS.map((field) => {
+      const fullClass = field.full ? ' full-width' : '';
+      const id = `rf_${field.key}`;
+      if (field.type === 'number') {
+        return `
+          <div class="field-group${fullClass}">
+            <label class="field-label" for="${id}">${escapeHtml(field.label)}</label>
+            <input type="number" id="${id}" class="field-input" data-key="${field.key}" data-type="number" min="0" step="1" max="999999" placeholder="0" />
+          </div>`;
+      }
+      return `
+        <div class="field-group${fullClass}">
+          <label class="field-label" for="${id}">${escapeHtml(field.label)}</label>
+          <input type="text" id="${id}" class="field-input" data-key="${field.key}" data-type="text" placeholder="" maxlength="200" />
+        </div>`;
+    }).join('');
+
+    els.reportDynamicFields.innerHTML = weekHtml + structuresWrap + commonHtml;
+    msdStructureCounter = 0;
+    addMsdStructureBlock();
+    const addBtn = document.getElementById('msdAddStructureBtn');
+    if (addBtn) {
+      addBtn.addEventListener('click', () => addMsdStructureBlock());
+    }
+    return;
+  }
+
   const fieldsHtml = schema
     .map((field) => {
       const fullClass = field.full ? ' full-width' : '';
@@ -1477,12 +1541,7 @@ function buildReportFormFields(deptShort) {
     })
     .join('');
 
-  const msdNote =
-    deptShort === 'MSD'
-      ? `<div class="field-group full-width"><p class="modal-hint" style="margin:0">Поля отчёта MSD пока не заданы. Укажите период и имя — остальное добавим позже.</p></div>`
-      : '';
-
-  els.reportDynamicFields.innerHTML = weekHtml + msdNote + fieldsHtml;
+  els.reportDynamicFields.innerHTML = weekHtml + fieldsHtml;
 }
 
 function openReportForm(deptShort) {
@@ -1498,6 +1557,69 @@ function openReportForm(deptShort) {
   els.reportsViewScreen.classList.add('is-hidden');
   els.reportFormScreen.classList.remove('is-hidden');
   closeReportPinModal();
+}
+
+let msdStructureCounter = 0;
+
+function renumberMsdStructureBlocks() {
+  const container = document.getElementById('msdStructuresContainer');
+  if (!container) return;
+  const blocks = container.querySelectorAll('.msd-structure-block');
+  blocks.forEach((block, idx) => {
+    const title = block.querySelector('.msd-structure-title');
+    if (title) title.textContent = `Гос. структура № ${idx + 1}`;
+    const removeBtn = block.querySelector('.msd-remove-structure-btn');
+    if (removeBtn) {
+      removeBtn.style.display = blocks.length > 1 ? '' : 'none';
+    }
+  });
+}
+
+function addMsdStructureBlock() {
+  const container = document.getElementById('msdStructuresContainer');
+  if (!container) return;
+
+  const idx = msdStructureCounter++;
+  const block = document.createElement('div');
+  block.className = 'msd-structure-block';
+  block.dataset.structureIdx = String(idx);
+
+  const fieldsHtml = MSD_STRUCTURE_FIELDS.map((f) => {
+    const id = `msd_s${idx}_${f.key}`;
+    if (f.type === 'number') {
+      return `
+        <div class="field-group">
+          <label class="field-label" for="${id}">${escapeHtml(f.label)}</label>
+          <input type="number" id="${id}" class="field-input" data-structure-key="${f.key}" data-type="number" min="0" step="1" max="999999" placeholder="0" />
+        </div>`;
+    }
+    return `
+      <div class="field-group${f.key === 'name' ? ' full-width' : ''}">
+        <label class="field-label" for="${id}">${escapeHtml(f.label)}</label>
+        <input type="text" id="${id}" class="field-input" data-structure-key="${f.key}" data-type="text" placeholder="${f.key === 'name' ? 'Название гос. структуры' : ''}" maxlength="200" />
+      </div>`;
+  }).join('');
+
+  block.innerHTML = `
+    <div class="msd-structure-top">
+      <h4 class="msd-structure-title">Гос. структура № 1</h4>
+      <button type="button" class="text-btn danger msd-remove-structure-btn" title="Удалить">✕</button>
+    </div>
+    <div class="msd-structure-grid">${fieldsHtml}</div>
+  `;
+
+  block.querySelector('.msd-remove-structure-btn').addEventListener('click', () => {
+    const all = container.querySelectorAll('.msd-structure-block');
+    if (all.length <= 1) {
+      showToast('Нужна хотя бы одна гос. структура');
+      return;
+    }
+    block.remove();
+    renumberMsdStructureBlocks();
+  });
+
+  container.appendChild(block);
+  renumberMsdStructureBlocks();
 }
 
 function parseNumberInput(val) {
@@ -1529,6 +1651,38 @@ function collectReportFields() {
     return fields;
   }
 
+  // MSD: массив гос. структур + общие поля
+  if (currentReportDept === 'MSD') {
+    const structures = [];
+    els.reportDynamicFields.querySelectorAll('.msd-structure-block').forEach((block) => {
+      const entry = {};
+      block.querySelectorAll('[data-structure-key]').forEach((el) => {
+        const key = el.dataset.structureKey;
+        const type = el.dataset.type;
+        const val = (el.value || '').trim();
+        if (type === 'number') {
+          entry[key] = parseNumberInput(val);
+        } else {
+          entry[key] = val.replace(/[<>]/g, '').slice(0, 200);
+        }
+      });
+      structures.push(entry);
+    });
+    fields.structures = structures;
+
+    els.reportDynamicFields.querySelectorAll('[data-key]').forEach((el) => {
+      const key = el.dataset.key;
+      const type = el.dataset.type;
+      let val = (el.value || '').trim();
+      if (type === 'number') {
+        fields[key] = parseNumberInput(val);
+      } else {
+        fields[key] = val.replace(/[<>]/g, '').slice(0, 200);
+      }
+    });
+    return fields;
+  }
+
   const nodes = els.reportDynamicFields.querySelectorAll('[data-key]');
   nodes.forEach((el) => {
     const key = el.dataset.key;
@@ -1545,7 +1699,20 @@ function collectReportFields() {
   return fields;
 }
 
-async function submitWeeklyReport(e) {
+function openReportConfirmModal() {
+  if (!els.reportConfirmModal) return;
+  els.reportConfirmModal.classList.remove('is-hidden');
+  els.reportConfirmModal.setAttribute('aria-hidden', 'false');
+}
+
+function closeReportConfirmModal() {
+  if (!els.reportConfirmModal) return;
+  els.reportConfirmModal.classList.add('is-hidden');
+  els.reportConfirmModal.setAttribute('aria-hidden', 'true');
+}
+
+/** Валидация + показ подтверждения (сама отправка — после «Да») */
+function submitWeeklyReport(e) {
   e.preventDefault();
   if (!currentReportDept) {
     showToast('Отдел не определён');
@@ -1566,6 +1733,33 @@ async function submitWeeklyReport(e) {
     return;
   }
 
+  if (currentReportDept === 'MSD') {
+    const structures = fields.structures || [];
+    if (!structures.length) {
+      showToast('Добавьте хотя бы одну гос. структуру');
+      return;
+    }
+    const emptyName = structures.some((s) => !s.name);
+    if (emptyName) {
+      showToast('Укажите название каждой гос. структуры');
+      return;
+    }
+  }
+
+  openReportConfirmModal();
+}
+
+async function confirmAndSaveWeeklyReport() {
+  if (!currentReportDept) {
+    closeReportConfirmModal();
+    return;
+  }
+  const weekStartEl = document.getElementById('reportWeekStart');
+  const weekEndEl = document.getElementById('reportWeekEnd');
+  const weekStart = weekStartEl ? weekStartEl.value : '';
+  const weekEnd = weekEndEl ? weekEndEl.value : '';
+  const fields = collectReportFields();
+
   const report = {
     dept: currentReportDept,
     deptFull: DEPT_SHORT[currentReportDept] || currentReportDept,
@@ -1575,15 +1769,19 @@ async function submitWeeklyReport(e) {
   };
 
   const submitBtn = els.weeklyReportForm && els.weeklyReportForm.querySelector('[type="submit"]');
+  const confirmBtn = els.reportConfirmYesBtn;
   if (submitBtn) submitBtn.disabled = true;
+  if (confirmBtn) confirmBtn.disabled = true;
   try {
     await saveReportToCloud(report);
+    closeReportConfirmModal();
     showToast(`Отчёт ${currentReportDept} сохранён в облако`);
     openMainMenuView();
   } catch (err) {
     showToast('Не удалось сохранить отчёт. Выполните supabase_setup.sql в SQL Editor.');
   } finally {
     if (submitBtn) submitBtn.disabled = false;
+    if (confirmBtn) confirmBtn.disabled = false;
   }
 }
 
@@ -1665,6 +1863,34 @@ function renderReportFieldRows(report) {
         ${totalsRows}
       </div>
       ${authorRow}`;
+  }
+
+  // MSD: блоки гос. структур + общие поля
+  if (report.dept === 'MSD' && Array.isArray(data.structures)) {
+    const structureBlocks = data.structures
+      .map((entry, idx) => {
+        const name = (entry && entry.name) || `Структура № ${idx + 1}`;
+        const rows = MSD_STRUCTURE_FIELDS.filter((f) => f.key !== 'name')
+          .map((f) => {
+            const val = entry[f.key];
+            if (val === null || val === undefined || val === '') return '';
+            return fieldRow(f.label, val, f.type);
+          })
+          .join('');
+        return `<div class="msd-structure-view">
+          <h4 class="msd-structure-view-title">${escapeHtml(name)}</h4>
+          ${rows}
+        </div>`;
+      })
+      .join('');
+
+    const commonRows = MSD_COMMON_FIELDS.map((f) => {
+      const val = data[f.key];
+      if (val === null || val === undefined || val === '') return '';
+      return fieldRow(f.label, val, f.type);
+    }).join('');
+
+    return `${structureBlocks}${commonRows}`;
   }
 
   // Обычные отделы / старый формат PRMD без days
@@ -1822,6 +2048,26 @@ function bindReportEvents() {
   }
   if (els.weeklyReportForm) {
     els.weeklyReportForm.addEventListener('submit', submitWeeklyReport);
+    // Enter в полях формы не отправляет отчёт
+    els.weeklyReportForm.addEventListener('keydown', (e) => {
+      if (e.key !== 'Enter') return;
+      const tag = (e.target && e.target.tagName) || '';
+      if (tag === 'TEXTAREA') return;
+      e.preventDefault();
+    });
+  }
+  if (els.reportConfirmYesBtn) {
+    els.reportConfirmYesBtn.addEventListener('click', () => {
+      confirmAndSaveWeeklyReport();
+    });
+  }
+  if (els.reportConfirmNoBtn) {
+    els.reportConfirmNoBtn.addEventListener('click', closeReportConfirmModal);
+  }
+  if (els.reportConfirmModal) {
+    els.reportConfirmModal.addEventListener('click', (e) => {
+      if (e.target === els.reportConfirmModal) closeReportConfirmModal();
+    });
   }
   if (els.reportsViewBackBtn) {
     els.reportsViewBackBtn.addEventListener('click', openMainMenuView);

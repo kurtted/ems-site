@@ -1885,3 +1885,83 @@ input[type='password'].field-input {
 .prmd-totals-view .prmd-day-view-title {
   color: #fecaca;
 }
+
+/* MSD: динамические блоки гос. структур */
+.msd-structures-section {
+  margin-top: 4px;
+}
+
+.msd-structures-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+
+.msd-structures-title {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+  color: #f3f4f6;
+  letter-spacing: 0.02em;
+}
+
+.msd-structures-container {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.msd-structure-block {
+  padding: 14px 16px 16px;
+  border: 1px solid rgba(216, 220, 227, 0.12);
+  border-radius: 12px;
+  background: rgba(18, 21, 29, 0.55);
+}
+
+.msd-structure-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.msd-structure-title {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 700;
+  color: #e5e7eb;
+}
+
+.msd-structure-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px 16px;
+}
+
+.msd-structure-grid .field-group.full-width {
+  grid-column: 1 / -1;
+}
+
+@media (max-width: 640px) {
+  .msd-structure-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* MSD: просмотр отчёта по структурам */
+.msd-structure-view {
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid rgba(216, 220, 227, 0.1);
+}
+
+.msd-structure-view-title {
+  margin: 0 0 8px;
+  font-size: 13px;
+  font-weight: 700;
+  color: #fecaca;
+}

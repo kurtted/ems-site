@@ -159,6 +159,18 @@
     </div>
   </div>
 
+  <!-- Confirm submit weekly report -->
+  <div class="modal-overlay is-hidden" id="reportConfirmModal" aria-hidden="true">
+    <div class="modal-card" role="dialog" aria-labelledby="reportConfirmTitle">
+      <h2 class="modal-title" id="reportConfirmTitle">Отправить отчёт?</h2>
+      <p class="modal-desc">Проверьте данные ещё раз. После подтверждения еженедельный отчёт будет сохранён в облако.</p>
+      <div class="modal-actions">
+        <button type="button" class="secondary-btn" id="reportConfirmNoBtn">Нет</button>
+        <button type="button" class="menu-enter-btn modal-confirm-btn" id="reportConfirmYesBtn">Да, отправить</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Weekly Report Form Screen -->
   <section class="report-screen is-hidden" id="reportFormScreen" aria-label="Форма еженедельного отчёта">
     <div class="report-screen-inner">
