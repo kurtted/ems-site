@@ -75,8 +75,18 @@ const MSD_STRUCTURE_FIELDS = [
 const MSD_COMMON_FIELDS = [
   { key: 'inspections', label: 'Проведено осмотров', type: 'number' },
   { key: 'pmp', label: 'Оказание ПМП', type: 'number' },
-  { key: 'warehouseInventory', label: 'Инвентаризация склада', type: 'text', full: true },
+  { key: 'warehouseInventory', label: 'Кол-во инвентаризаций склада', type: 'number' },
+  { key: 'warehouseInventoryReport', label: 'Ссылка на отчёт об инвентаризации', type: 'link' },
   { key: 'author', label: 'Имя Фамилия составителя отчёта', type: 'text', full: true },
+];
+
+/** Числовые поля гос. структур MSD, по которым считается итог */
+const MSD_TOTAL_KEYS = [
+  'orderedPharmacies',
+  'deliveries',
+  'attacks',
+  'lostMeds',
+  'deliveredPharmacies',
 ];
 
 /**
@@ -154,7 +164,8 @@ const REPORT_SCHEMAS = {
   MSD: [
     { key: 'inspections', label: 'Проведено осмотров', type: 'number' },
     { key: 'pmp', label: 'Оказание ПМП', type: 'number' },
-    { key: 'warehouseInventory', label: 'Инвентаризация склада', type: 'text', full: true },
+    { key: 'warehouseInventory', label: 'Кол-во инвентаризаций склада', type: 'number' },
+    { key: 'warehouseInventoryReport', label: 'Ссылка на отчёт об инвентаризации', type: 'link' },
     { key: 'author', label: 'Имя Фамилия составителя отчёта', type: 'text', full: true },
   ],
 };
@@ -1491,6 +1502,13 @@ function buildReportFormFields(deptShort) {
             <input type="number" id="${id}" class="field-input" data-key="${field.key}" data-type="number" min="0" step="1" max="999999" placeholder="0" />
           </div>`;
       }
+      if (field.type === 'link') {
+        return `
+          <div class="field-group${fullClass}">
+            <label class="field-label" for="${id}">${escapeHtml(field.label)}</label>
+            <input type="url" id="${id}" class="field-input" data-key="${field.key}" data-type="link" placeholder="https://…" maxlength="500" />
+          </div>`;
+      }
       return `
         <div class="field-group${fullClass}">
           <label class="field-label" for="${id}">${escapeHtml(field.label)}</label>
@@ -1676,6 +1694,8 @@ function collectReportFields() {
       let val = (el.value || '').trim();
       if (type === 'number') {
         fields[key] = parseNumberInput(val);
+      } else if (type === 'link') {
+        fields[key] = sanitizeUrl(val);
       } else {
         fields[key] = val.replace(/[<>]/g, '').slice(0, 200);
       }
@@ -1820,6 +1840,16 @@ function sumPrmdMetric(days, metricKey) {
   return sum;
 }
 
+function sumMsdMetric(structures, metricKey) {
+  if (!Array.isArray(structures)) return 0;
+  let sum = 0;
+  structures.forEach((entry) => {
+    const v = entry && entry[metricKey];
+    if (typeof v === 'number' && Number.isFinite(v)) sum += v;
+  });
+  return sum;
+}
+
 function renderReportFieldRows(report) {
   const schema = REPORT_SCHEMAS[report.dept] || [];
   const data = report.fields || {};
@@ -1865,7 +1895,7 @@ function renderReportFieldRows(report) {
       ${authorRow}`;
   }
 
-  // MSD: блоки гос. структур + общие поля
+  // MSD: блоки гос. структур + итоги + общие поля
   if (report.dept === 'MSD' && Array.isArray(data.structures)) {
     const structureBlocks = data.structures
       .map((entry, idx) => {
@@ -1884,13 +1914,40 @@ function renderReportFieldRows(report) {
       })
       .join('');
 
+    // Итоги по всем гос. структурам (всегда, даже если одна)
+    const totalsRows = MSD_STRUCTURE_FIELDS.filter((f) => MSD_TOTAL_KEYS.includes(f.key))
+      .map((f) => {
+        const total = sumMsdMetric(data.structures, f.key);
+        return fieldRow(f.label, total, 'number');
+      })
+      .join('');
+
+    const totalsBlock = `<div class="msd-totals-view">
+      <h4 class="msd-structure-view-title">Итого за неделю</h4>
+      ${totalsRows}
+    </div>`;
+
+    // Общие поля: для инвентаризации число кликабельно, если есть ссылка
     const commonRows = MSD_COMMON_FIELDS.map((f) => {
+      if (f.key === 'warehouseInventoryReport') return ''; // ссылка вшита в число
+      if (f.key === 'warehouseInventory') {
+        const count = data.warehouseInventory;
+        const href = sanitizeUrl(data.warehouseInventoryReport);
+        if (count === null || count === undefined || count === '') return '';
+        if (href) {
+          return `<div class="report-card-section">
+            <h4>${escapeHtml(f.label)}</h4>
+            <p><a class="report-link" href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer">${escapeHtml(String(count))}</a></p>
+          </div>`;
+        }
+        return fieldRow(f.label, count, 'number');
+      }
       const val = data[f.key];
       if (val === null || val === undefined || val === '') return '';
       return fieldRow(f.label, val, f.type);
     }).join('');
 
-    return `${structureBlocks}${commonRows}`;
+    return `${structureBlocks}${totalsBlock}${commonRows}`;
   }
 
   // Обычные отделы / старый формат PRMD без days
