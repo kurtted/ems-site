@@ -1765,18 +1765,20 @@ input[type='password'].field-input {
 
 .report-link {
   color: #f87171;
-  text-decoration: underline;
+  text-decoration: none;
   word-break: break-all;
 }
 
 .report-link:hover {
   color: #fca5a5;
+  text-decoration: none;
 }
 
 .report-link-label {
   font-size: 14px;
   font-weight: 600;
   word-break: normal;
+  text-decoration: none;
 }
 
 .report-card-section--link p {
@@ -1977,4 +1979,86 @@ input[type='password'].field-input {
 
 .msd-totals-view .msd-structure-view-title {
   color: #fecaca;
+}
+
+/* Число-ссылка инвентаризации: красная цифра без подчёркивания */
+.report-link-plain {
+  text-decoration: none;
+  word-break: normal;
+  font-weight: 600;
+}
+
+.report-link-plain:hover {
+  text-decoration: none;
+  color: #fca5a5;
+}
+
+/* Пункт приказа: смена «Отдел» → «Курирующий отдел» */
+.dept-field-label {
+  display: inline-block;
+  transition: color 0.25s ease, opacity 0.25s ease, transform 0.25s ease;
+}
+
+.dept-field--curator .dept-field-label {
+  color: #fca5a5;
+  animation: deptLabelSwap 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.dept-optional-note {
+  display: block;
+  margin-top: 6px;
+  animation: deptLabelSwap 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes deptLabelSwap {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Блокировка роли подписанта «Заместитель Главного врача» */
+.choice-check.is-disabled {
+  opacity: 0.42;
+  cursor: not-allowed;
+  pointer-events: none;
+  transition: opacity 0.3s ease, border-color 0.3s ease, background 0.3s ease;
+}
+
+.choice-check.is-disabled:hover {
+  border-color: var(--border-ui);
+  background: var(--bg-input);
+  color: #cbd5e1;
+}
+
+.signer-role-locked {
+  transition: opacity 0.3s ease;
+}
+
+.role-checkbox-grid .choice-check,
+.dept-checkbox-grid .choice-check {
+  transition:
+    border-color 0.2s ease,
+    background 0.2s ease,
+    color 0.2s ease,
+    opacity 0.3s ease,
+    transform 0.2s ease;
+}
+
+.role-checkbox-grid .choice-check:has(input:checked),
+.dept-checkbox-grid .choice-check:has(input:checked) {
+  transform: scale(1.01);
+}
+
+.item-card {
+  transition: border-color 0.25s ease, box-shadow 0.25s ease;
+}
+
+.item-card:has(.dept-field--curator) {
+  border-color: rgba(158, 28, 32, 0.45);
+  box-shadow: 0 0 0 1px rgba(158, 28, 32, 0.12);
 }

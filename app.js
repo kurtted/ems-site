@@ -10,7 +10,12 @@ const SUPABASE_REPORTS = `${SUPABASE_URL}/rest/v1/weekly_reports`;
 const POSITIONS = [
   'Заведующего отделением',
   'Зам. Заведующего отделением',
+  'Заместитель Главного врача',
 ];
+
+/** Значение чекбокса должности «зам. главврача» и форма в тексте приказа */
+const POSITION_DEPUTY_CHIEF = 'Заместитель Главного врача';
+const POSITION_DEPUTY_CHIEF_DOC = 'Заместителя Главного врача';
 
 const DEPARTMENTS = [
   'Hospital Administration (HA)',
@@ -355,6 +360,14 @@ const els = {
 
 // ---------- Text Builder ----------
 
+function isDeputyChiefPosition(position) {
+  return (position || '').trim() === POSITION_DEPUTY_CHIEF;
+}
+
+function hasDeputyChiefItem() {
+  return state.items.some((item) => isDeputyChiefPosition(item.position));
+}
+
 function buildItemText(item) {
   const rawName = (item.fullName || '').trim();
   const rawPassport = (item.passport || '').trim();
@@ -364,9 +377,20 @@ function buildItemText(item) {
 
   const name = isUntouched ? 'Excite Undertaker' : rawName || '...';
   const passport = isUntouched ? '2066943' : rawPassport || '...';
-  const position = isUntouched ? 'Зам. Заведующего отделением' : rawPosition || '...';
+  const isDeputy = isUntouched ? false : isDeputyChiefPosition(rawPosition);
+  const position = isUntouched
+    ? 'Зам. Заведующего отделением'
+    : isDeputy
+      ? POSITION_DEPUTY_CHIEF_DOC
+      : rawPosition || '...';
   const dept = isUntouched ? 'Paramedical (PRMD)' : rawDept;
-  const deptPart = dept ? ` ${dept}` : '';
+
+  let deptPart = '';
+  if (isDeputy) {
+    deptPart = dept ? ` (Куратор отдела ${dept})` : '';
+  } else if (dept) {
+    deptPart = ` ${dept}`;
+  }
 
   if (item.action === 'dismiss') {
     return `Освободить ${name} (паспорт № ${passport}) от должности ${position}${deptPart}.`;
@@ -472,12 +496,43 @@ function bindSingleCheckboxGroup(checkboxes, onChange, allowUncheck = true) {
   });
 }
 
+function updateSignerRoleAvailability() {
+  const lockDeputy = hasDeputyChiefItem();
+  const group = els.signerRoleGroup;
+  if (!group) return;
+
+  group.querySelectorAll('.signer-role-cb').forEach((cb) => {
+    const isDeputySigner = cb.value === 'Заместитель Главного врача';
+    const label = cb.closest('.choice-check');
+    if (isDeputySigner) {
+      cb.disabled = lockDeputy;
+      if (label) {
+        label.classList.toggle('is-disabled', lockDeputy);
+        label.title = lockDeputy
+          ? 'Недоступно: в приказе уже есть назначение Заместителя Главного врача'
+          : '';
+      }
+      if (lockDeputy && cb.checked) {
+        cb.checked = false;
+        const chief = group.querySelector('.signer-role-cb[value="Главный врач"]');
+        if (chief) {
+          chief.checked = true;
+          state.signerTitle = 'Главный врач';
+        }
+      }
+    }
+  });
+  group.classList.toggle('signer-role-locked', lockDeputy);
+}
+
 function renderItemsEditor() {
   els.itemsContainer.innerHTML = '';
 
   state.items.forEach((item, index) => {
     const card = document.createElement('div');
     card.className = 'item-card';
+    const isDeputy = isDeputyChiefPosition(item.position);
+    const deptLabel = isDeputy ? 'Курирующий отдел' : 'Отдел';
 
     card.innerHTML = `
       <div class="item-card-top">
@@ -511,11 +566,12 @@ function renderItemsEditor() {
         </div>
       </div>
 
-      <div class="field">
-        <label>Отдел</label>
+      <div class="field dept-field ${isDeputy ? 'dept-field--curator' : ''}">
+        <label class="dept-field-label">${deptLabel}</label>
         <div class="dept-checkbox-grid">
           ${renderCheckboxGroup(DEPARTMENTS, 'item-dept-cb', item.department)}
         </div>
+        ${isDeputy ? '<span class="field-note dept-optional-note">Необязательно для Заместителя Главного врача</span>' : ''}
       </div>
     `;
 
@@ -536,6 +592,7 @@ function renderItemsEditor() {
         state.items = state.items.filter((i) => i.id !== item.id);
         savePersistedState();
         renderItemsEditor();
+        updateSignerRoleAvailability();
         renderPreview();
       });
     }
@@ -553,6 +610,10 @@ function renderItemsEditor() {
     });
     bindSingleCheckboxGroup(card.querySelectorAll('.item-pos-cb'), (val) => {
       item.position = val;
+      savePersistedState();
+      renderItemsEditor();
+      updateSignerRoleAvailability();
+      renderPreview();
     });
     bindSingleCheckboxGroup(card.querySelectorAll('.item-dept-cb'), (val) => {
       item.department = val;
@@ -560,6 +621,8 @@ function renderItemsEditor() {
 
     els.itemsContainer.appendChild(card);
   });
+
+  updateSignerRoleAvailability();
 }
 
 function escapeAttr(val) {
@@ -1937,7 +2000,7 @@ function renderReportFieldRows(report) {
         if (href) {
           return `<div class="report-card-section">
             <h4>${escapeHtml(f.label)}</h4>
-            <p><a class="report-link" href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer">${escapeHtml(String(count))}</a></p>
+            <p><a class="report-link report-link-plain" href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer">${escapeHtml(String(count))}</a></p>
           </div>`;
         }
         return fieldRow(f.label, count, 'number');
