@@ -329,6 +329,7 @@ const els = {
   emsSheet: document.getElementById('emsSheet'),
   // Weekly reports
   leaveReportBtn: document.getElementById('leaveReportBtn'),
+  leaveReportBtnV2: document.getElementById('leaveReportBtnV2'),
   viewReportsBtn: document.getElementById('viewReportsBtn'),
   reportPinModal: document.getElementById('reportPinModal'),
   reportPinInput: document.getElementById('reportPinInput'),
@@ -338,6 +339,9 @@ const els = {
   reportConfirmModal: document.getElementById('reportConfirmModal'),
   reportConfirmYesBtn: document.getElementById('reportConfirmYesBtn'),
   reportConfirmNoBtn: document.getElementById('reportConfirmNoBtn'),
+  themeTransition: document.getElementById('themeTransition'),
+  versionBtnV1: document.getElementById('versionBtnV1'),
+  versionBtnV2: document.getElementById('versionBtnV2'),
   reportFormScreen: document.getElementById('reportFormScreen'),
   reportFormBackBtn: document.getElementById('reportFormBackBtn'),
   reportFormDeptLabel: document.getElementById('reportFormDeptLabel'),
@@ -1380,6 +1384,86 @@ function openMainMenuView() {
   els.mainMenuScreen.classList.add('is-active');
 }
 
+// ---------- UI Theme (v1 / v2) ----------
+
+const THEME_STORAGE_KEY = 'ems_ui_theme_pref';
+let currentTheme = 'v1';
+let themeSwitching = false;
+
+function applyThemeLabels(theme) {
+  document.querySelectorAll('[data-label-v1][data-label-v2]').forEach((el) => {
+    const text = theme === 'v2' ? el.dataset.labelV2 : el.dataset.labelV1;
+    if (text) el.textContent = text;
+  });
+}
+
+function applyTheme(theme, { animate = false } = {}) {
+  const next = theme === 'v2' ? 'v2' : 'v1';
+  if (!animate) {
+    currentTheme = next;
+    document.body.classList.toggle('theme-v2', next === 'v2');
+    document.querySelectorAll('.version-btn').forEach((btn) => {
+      btn.classList.toggle('is-active', btn.dataset.version === next);
+    });
+    applyThemeLabels(next);
+    try {
+      localStorage.setItem(THEME_STORAGE_KEY, next);
+    } catch {
+      /* ignore */
+    }
+    return;
+  }
+
+  if (themeSwitching || next === currentTheme) return;
+  themeSwitching = true;
+
+  const overlay = els.themeTransition;
+  if (overlay) {
+    overlay.classList.remove('is-hidden');
+    overlay.classList.add('is-visible');
+    overlay.setAttribute('aria-hidden', 'false');
+  }
+
+  // Fade out → show logo → swap theme → fade in
+  window.setTimeout(() => {
+    currentTheme = next;
+    document.body.classList.toggle('theme-v2', next === 'v2');
+    document.querySelectorAll('.version-btn').forEach((btn) => {
+      btn.classList.toggle('is-active', btn.dataset.version === next);
+    });
+    applyThemeLabels(next);
+    try {
+      localStorage.setItem(THEME_STORAGE_KEY, next);
+    } catch {
+      /* ignore */
+    }
+  }, 320);
+
+  window.setTimeout(() => {
+    if (overlay) {
+      overlay.classList.remove('is-visible');
+      overlay.classList.add('is-hidden');
+      overlay.setAttribute('aria-hidden', 'true');
+    }
+    themeSwitching = false;
+  }, 900);
+}
+
+function initTheme() {
+  // Default is always v1. Only explicit saved "v2" switches design.
+  let saved = 'v1';
+  try {
+    const raw = localStorage.getItem(THEME_STORAGE_KEY);
+    if (raw === 'v2') saved = 'v2';
+    else saved = 'v1';
+  } catch {
+    saved = 'v1';
+  }
+  // Ensure body starts clean, then apply
+  document.body.classList.remove('theme-v2');
+  applyTheme(saved, { animate: false });
+}
+
 // ---------- Weekly Reports ----------
 
 let currentReportDept = null; // short code, e.g. 'PRMD'
@@ -2121,6 +2205,9 @@ function bindReportEvents() {
   if (els.leaveReportBtn) {
     els.leaveReportBtn.addEventListener('click', openReportPinModal);
   }
+  if (els.leaveReportBtnV2) {
+    els.leaveReportBtnV2.addEventListener('click', openReportPinModal);
+  }
   if (els.viewReportsBtn) {
     els.viewReportsBtn.addEventListener('click', openReportsView);
   }
@@ -2204,6 +2291,16 @@ function bindEvents() {
   els.enterEditorBtn.addEventListener('click', openEditorView);
   els.backToMenuBtn.addEventListener('click', openMainMenuView);
   bindReportEvents();
+
+  const onVersionClick = (version) => {
+    applyTheme(version, { animate: true });
+  };
+  if (els.versionBtnV1) {
+    els.versionBtnV1.addEventListener('click', () => onVersionClick('v1'));
+  }
+  if (els.versionBtnV2) {
+    els.versionBtnV2.addEventListener('click', () => onVersionClick('v2'));
+  }
 
   els.orderNumber.addEventListener('input', (e) => {
     state.orderNumber = e.target.value;
@@ -2415,6 +2512,7 @@ function bindEvents() {
 // ---------- Init ----------
 
 loadPersistedState();
+initTheme();
 syncInputsFromState();
 renderItemsEditor();
 setupDrawPad();

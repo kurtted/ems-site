@@ -1470,6 +1470,20 @@ textarea {
   box-shadow: 0 14px 36px rgba(158, 28, 32, 0.35);
 }
 
+/* v1: report FAB always bottom-right of the main menu screen */
+body:not(.theme-v2) .menu-report-fab,
+.main-menu:not(.theme-v2) .menu-report-fab {
+  position: absolute !important;
+  right: 28px !important;
+  bottom: 28px !important;
+  left: auto !important;
+  top: auto !important;
+  width: auto !important;
+  transform: none !important;
+  z-index: 6 !important;
+}
+
+
 .menu-report-fab-icon {
   font-size: 16px;
   line-height: 1;
@@ -1543,6 +1557,19 @@ textarea {
   padding: 12px 22px;
   font-size: 14px;
 }
+
+/* Modal confirm must keep compact size in both themes */
+.modal-confirm-btn,
+body.theme-v2 .modal-confirm-btn,
+body.theme-v2 .modal-actions .menu-enter-btn {
+  width: auto !important;
+  min-width: 0 !important;
+  justify-content: center;
+  padding: 12px 22px !important;
+  border-radius: 999px !important;
+  font-size: 14px !important;
+}
+
 
 /* Report screens */
 .report-screen {
@@ -2062,3 +2089,412 @@ input[type='password'].field-input {
   border-color: rgba(158, 28, 32, 0.45);
   box-shadow: 0 0 0 1px rgba(158, 28, 32, 0.12);
 }
+
+/* =========================================================
+   VERSION SWITCHER + THEME v2 MAIN MENU
+   ========================================================= */
+
+.version-switch {
+  position: absolute;
+  top: 20px;
+  right: 20px;
+  z-index: 12;
+  display: inline-flex;
+  padding: 3px;
+  border-radius: 999px;
+  background: rgba(12, 14, 18, 0.72);
+  border: 1px solid rgba(216, 220, 227, 0.16);
+  backdrop-filter: blur(10px);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+  opacity: 0;
+}
+
+.main-menu.is-active .version-switch {
+  animation: menuBtnReveal 0.8s cubic-bezier(0.22, 1, 0.36, 1) 0.55s forwards;
+}
+
+.version-btn {
+  border: none;
+  background: transparent;
+  color: #9ca3af;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  padding: 7px 14px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background 0.2s ease, color 0.2s ease, transform 0.15s ease;
+}
+
+.version-btn:hover {
+  color: #f3f4f6;
+}
+
+.version-btn.is-active {
+  background: linear-gradient(135deg, #b82328 0%, #8e1b22 100%);
+  color: #fff;
+  box-shadow: 0 4px 14px rgba(158, 28, 32, 0.4);
+}
+
+/* Theme transition overlay */
+.theme-transition {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #0a0b0f;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 0.28s ease, visibility 0.28s ease;
+}
+
+.theme-transition.is-visible {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+}
+
+.theme-transition.is-hidden {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.theme-transition-logo {
+  width: 88px;
+  height: 88px;
+  opacity: 0;
+  transform: scale(0.82);
+  transition: opacity 0.25s ease, transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+  filter: drop-shadow(0 0 18px rgba(220, 38, 38, 0.35));
+}
+
+.theme-transition.is-visible .theme-transition-logo {
+  opacity: 1;
+  transform: scale(1);
+}
+
+/* Photo background layers (v2 only) */
+.menu-photo-bg,
+.menu-photo-dim {
+  display: none;
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.menu-photo-bg {
+  background:
+    url('background2.jpg') center center / cover no-repeat;
+  transform: scale(1.02);
+}
+
+.menu-photo-dim {
+  background:
+    linear-gradient(180deg, rgba(8, 10, 14, 0.55) 0%, rgba(8, 10, 14, 0.42) 40%, rgba(8, 10, 14, 0.62) 100%),
+    rgba(10, 12, 16, 0.35);
+}
+
+/* ---------- v2 layout overrides ---------- */
+body.theme-v2 .main-menu {
+  background: #0a0b0f;
+  padding: 28px 28px 40px;
+  align-items: stretch;
+  justify-content: flex-start;
+}
+
+body.theme-v2 .menu-bg-glow,
+body.theme-v2 .menu-bg-ecg {
+  display: none !important;
+}
+
+body.theme-v2 .menu-photo-bg,
+body.theme-v2 .menu-photo-dim {
+  display: block;
+}
+
+body.theme-v2 .menu-center {
+  position: absolute;
+  top: 28px;
+  left: 28px;
+  margin: 0;
+  z-index: 5;
+  flex-direction: row;
+  align-items: center;
+  text-align: left;
+  gap: 14px;
+}
+
+body.theme-v2 .menu-logo-wrap {
+  width: 52px;
+  height: 52px;
+  margin-bottom: 0;
+  opacity: 1;
+  animation: none;
+}
+
+body.theme-v2 .menu-logo {
+  animation: none;
+  filter: none;
+}
+
+body.theme-v2 .menu-brand-text {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+body.theme-v2 .menu-title {
+  font-size: clamp(18px, 2.4vw, 26px);
+  letter-spacing: 0.02em;
+  filter: none;
+  opacity: 1;
+  animation: none;
+  background: none;
+  -webkit-background-clip: unset;
+  -webkit-text-fill-color: unset;
+  color: #ef4444;
+  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.45);
+}
+
+body.theme-v2 .menu-subtitle {
+  margin: 0;
+  font-size: 10px;
+  letter-spacing: 0.18em;
+  color: rgba(229, 231, 235, 0.78);
+  opacity: 1;
+  animation: none;
+  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.4);
+}
+
+body.theme-v2 .menu-bottom,
+body.theme-v2 .main-menu.is-active .menu-bottom {
+  position: absolute !important;
+  left: 50% !important;
+  top: 50% !important;
+  right: auto !important;
+  bottom: auto !important;
+  transform: translate(-50%, -50%) !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  z-index: 8 !important;
+  width: min(540px, calc(100% - 48px)) !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: stretch !important;
+  gap: 0 !important;
+  opacity: 1 !important;
+  visibility: visible !important;
+  animation: none !important;
+  pointer-events: auto !important;
+}
+
+body.theme-v2 .menu-actions {
+  display: grid !important;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  width: 100%;
+  opacity: 1 !important;
+  visibility: visible !important;
+}
+
+body.theme-v2 .main-menu .menu-enter-btn,
+body.theme-v2 .main-menu .menu-secondary-btn {
+  display: inline-flex !important;
+  opacity: 1 !important;
+  visibility: visible !important;
+}
+
+body.theme-v2 .main-menu .menu-enter-btn,
+body.theme-v2 .main-menu .menu-secondary-btn {
+  justify-content: center;
+  width: 100%;
+  padding: 15px 18px;
+  border-radius: 14px;
+  font-size: 14px;
+  font-weight: 700;
+  backdrop-filter: blur(12px);
+  transition:
+    transform 0.2s ease,
+    box-shadow 0.2s ease,
+    background 0.2s ease,
+    border-color 0.2s ease;
+}
+
+body.theme-v2 .main-menu .menu-enter-btn {
+  border: 1px solid rgba(239, 68, 68, 0.55);
+  background: linear-gradient(135deg, rgba(184, 35, 40, 0.95) 0%, rgba(142, 27, 34, 0.92) 100%);
+  box-shadow:
+    0 12px 32px rgba(158, 28, 32, 0.35),
+    inset 0 1px 0 rgba(255, 255, 255, 0.12);
+}
+
+body.theme-v2 .main-menu .menu-enter-btn:hover {
+  transform: translateY(-2px);
+  box-shadow:
+    0 16px 40px rgba(220, 38, 38, 0.42),
+    inset 0 1px 0 rgba(255, 255, 255, 0.16);
+}
+
+body.theme-v2 .main-menu .menu-secondary-btn {
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: rgba(18, 20, 26, 0.55);
+  color: #f3f4f6;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.28);
+}
+
+body.theme-v2 .main-menu .menu-secondary-btn:hover {
+  transform: translateY(-2px);
+  border-color: rgba(239, 68, 68, 0.45);
+  background: rgba(28, 18, 22, 0.72);
+  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.35);
+}
+
+body.theme-v2 .menu-report-fab {
+  display: none !important;
+}
+
+
+
+body.theme-v2 .menu-report-fab-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  background: rgba(158, 28, 32, 0.22);
+  color: #f87171;
+  font-size: 0;
+}
+
+body.theme-v2 .menu-report-svg {
+  display: block;
+}
+
+body.theme-v2 .menu-report-fab-text {
+  display: inline;
+}
+
+/* v1 still uses emoji fallback if SVG present — hide SVG in v1, show emoji via content? 
+   We replaced emoji with SVG — style SVG for v1 too */
+.menu-report-fab-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+
+.menu-report-svg {
+  display: block;
+  color: inherit;
+  width: 20px;
+  height: 20px;
+}
+
+body.theme-v2 .menu-report-svg {
+  width: 20px;
+  height: 20px;
+}
+
+body.theme-v2 .menu-report-fab-icon {
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+}
+
+
+body:not(.theme-v2) .menu-report-fab-icon {
+  color: #f87171;
+}
+
+@media (max-width: 640px) {
+  body.theme-v2 .menu-actions {
+    grid-template-columns: 1fr;
+  }
+
+  body.theme-v2 .menu-center {
+    top: 18px;
+    left: 16px;
+    right: 90px;
+  }
+
+  body.theme-v2 .menu-title {
+    font-size: 16px;
+  }
+
+  body.theme-v2 .version-switch {
+    top: 14px;
+    right: 12px;
+  }
+}
+
+/* v2: hide corner FAB — use dedicated center button instead */
+body.theme-v2 .menu-report-fab {
+  display: none !important;
+}
+
+/* v1: hide the v2 center report button */
+.menu-report-btn-v2 {
+  display: none;
+}
+
+body.theme-v2 .menu-report-btn-v2 {
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  width: 100%;
+  margin-top: 12px;
+  padding: 15px 22px;
+  border-radius: 14px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: linear-gradient(135deg, rgba(22, 24, 30, 0.72) 0%, rgba(16, 14, 18, 0.78) 100%);
+  color: #f3f4f6;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 650;
+  cursor: pointer;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.3);
+  backdrop-filter: blur(12px);
+  opacity: 1 !important;
+  visibility: visible !important;
+  transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+}
+
+body.theme-v2 .menu-report-btn-v2:hover {
+  transform: translateY(-2px);
+  border-color: rgba(239, 68, 68, 0.4);
+  box-shadow: 0 14px 36px rgba(158, 28, 32, 0.25);
+}
+
+body.theme-v2 .menu-report-btn-v2 .menu-report-fab-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+  background: rgba(158, 28, 32, 0.22);
+  color: #f87171;
+  flex-shrink: 0;
+}
+
+/* v1 corner FAB — always bottom-right when not in v2 */
+body:not(.theme-v2) .menu-report-fab {
+  display: inline-flex !important;
+  position: absolute !important;
+  right: 28px !important;
+  bottom: 28px !important;
+  left: auto !important;
+  top: auto !important;
+  width: auto !important;
+  transform: none !important;
+  z-index: 6 !important;
+}
+
