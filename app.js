@@ -144,6 +144,8 @@ const REPORT_SCHEMAS = {
     { key: 'govLectures', label: 'Проведено лекций на медицинскую тему для гос. структур', type: 'number' },
     { key: 'eventsParticipation', label: 'Принято участие в мероприятиях и глобальных мероприятиях от других структур', type: 'number' },
     { key: 'emsInteractives', label: 'Проведено успешно интерактивов для сотрудников EMS', type: 'number' },
+    { key: 'eventsHeld', label: 'Проведено мероприятий', type: 'number' },
+    { key: 'globalEventsEms', label: 'Проведено глобальных мероприятий от EMS', type: 'number' },
     { key: 'author', label: 'Имя Фамилия составителя отчёта', type: 'text', full: true },
   ],
   PSID: [
