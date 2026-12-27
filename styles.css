@@ -206,14 +206,33 @@ body {
   transform: translateY(0);
 }
 
-.menu-enter-arrow {
-  display: inline-block;
-  font-size: 18px;
+.menu-enter-arrow,
+.menu-btn-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 20px;
+  height: 20px;
+  line-height: 0;
   transition: transform 0.22s ease;
 }
 
+.menu-enter-arrow svg,
+.menu-btn-icon svg {
+  display: block;
+  width: 18px;
+  height: 18px;
+}
+
 .menu-enter-btn:hover .menu-enter-arrow {
-  transform: translateX(4px);
+  transform: translateX(3px);
+}
+
+.menu-btn-label {
+  display: inline-flex;
+  align-items: center;
+  line-height: 1;
 }
 
 @keyframes menuEcgSweep {
@@ -351,7 +370,8 @@ body {
 .back-menu-btn {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  justify-content: center;
+  gap: 8px;
   background: #222736;
   border: 1px solid #32394e;
   color: #e2e8f0;
@@ -362,6 +382,7 @@ body {
   border-radius: 8px;
   cursor: pointer;
   white-space: nowrap;
+  line-height: 1;
   transition: background 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
 }
 
@@ -369,6 +390,33 @@ body {
   background: #2b3145;
   border-color: var(--border-focus);
   transform: translateX(-1px);
+}
+
+.back-menu-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 16px;
+  height: 16px;
+  line-height: 0;
+  transition: transform 0.2s ease;
+}
+
+.back-menu-icon svg {
+  display: block;
+  width: 16px;
+  height: 16px;
+}
+
+.back-menu-btn:hover .back-menu-icon {
+  transform: translateX(-2px);
+}
+
+.back-menu-text {
+  display: inline-flex;
+  align-items: center;
+  line-height: 1;
 }
 
 .editor-brand {
@@ -2272,7 +2320,6 @@ body.theme-v2 .menu-subtitle {
   text-shadow: 0 1px 8px rgba(0, 0, 0, 0.4);
 }
 
-body.theme-v2 .menu-bottom,
 body.theme-v2 .main-menu.is-active .menu-bottom {
   position: absolute !important;
   left: 50% !important;
@@ -2294,6 +2341,12 @@ body.theme-v2 .main-menu.is-active .menu-bottom {
   pointer-events: auto !important;
 }
 
+/* When menu is closed — block ALL clicks through invisible menu layers */
+.main-menu:not(.is-active),
+.main-menu:not(.is-active) * {
+  pointer-events: none !important;
+}
+
 body.theme-v2 .menu-actions {
   display: grid !important;
   grid-template-columns: 1fr 1fr;
@@ -2313,11 +2366,16 @@ body.theme-v2 .main-menu .menu-secondary-btn {
 body.theme-v2 .main-menu .menu-enter-btn,
 body.theme-v2 .main-menu .menu-secondary-btn {
   justify-content: center;
+  align-items: center;
   width: 100%;
-  padding: 15px 18px;
+  min-height: 52px;
+  height: 52px;
+  padding: 0 18px;
   border-radius: 14px;
   font-size: 14px;
   font-weight: 700;
+  line-height: 1;
+  gap: 10px;
   backdrop-filter: blur(12px);
   transition:
     transform 0.2s ease,
@@ -2441,10 +2499,10 @@ body.theme-v2 .menu-report-fab {
 
 /* v1: hide the v2 center report button */
 .menu-report-btn-v2 {
-  display: none;
+  display: none !important;
 }
 
-body.theme-v2 .menu-report-btn-v2 {
+body.theme-v2 .main-menu.is-active .menu-report-btn-v2 {
   display: inline-flex !important;
   align-items: center;
   justify-content: center;
@@ -2496,5 +2554,764 @@ body:not(.theme-v2) .menu-report-fab {
   width: auto !important;
   transform: none !important;
   z-index: 6 !important;
+}
+
+
+/* =========================================================
+   EMS v2 FULL REDESIGN — selection, scrollbar, editor, reports
+   ========================================================= */
+
+::selection {
+  background: rgba(158, 28, 32, 0.55);
+  color: #fff;
+}
+
+::-moz-selection {
+  background: rgba(158, 28, 32, 0.55);
+  color: #fff;
+}
+
+/* Custom EMS red scrollbar */
+/* Scrollbar flush to the right edge (standard position) */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: #9e1c20 transparent;
+}
+
+*::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+*::-webkit-scrollbar-thumb {
+  background: #9e1c20;
+  border-radius: 0;
+  border: none;
+}
+
+*::-webkit-scrollbar-thumb:hover {
+  background: #c03940;
+}
+
+*::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+/* Always hide corner FAB — only center v2 report button */
+.menu-report-fab {
+  display: none !important;
+}
+
+.menu-report-btn-v2 {
+  display: inline-flex !important;
+}
+
+/* ---------- Report screens: blurred photo background ---------- */
+.report-screen {
+  background: #0a0b0f !important;
+}
+
+.report-screen-bg {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background: url('background2.jpg') center center / cover no-repeat;
+  filter: blur(18px) saturate(0.75) brightness(0.45);
+  transform: scale(1.08);
+  pointer-events: none;
+}
+
+.report-screen-dim {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background:
+    linear-gradient(180deg, rgba(8, 10, 14, 0.72) 0%, rgba(8, 10, 14, 0.55) 45%, rgba(8, 10, 14, 0.78) 100%),
+    rgba(10, 12, 16, 0.4);
+  pointer-events: none;
+}
+
+.report-screen-inner {
+  position: relative;
+  z-index: 1;
+  max-width: 980px;
+  margin: 0 auto;
+  padding: 28px 24px 48px;
+  animation: reportScreenIn 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes reportScreenIn {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.report-screen-header {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 22px;
+  flex-wrap: wrap;
+}
+
+.report-screen-title {
+  margin: 0;
+  font-size: clamp(18px, 2.4vw, 24px);
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  color: #f8fafc;
+  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.35);
+}
+
+/* Report form grid — card-like layout */
+.report-form {
+  background: rgba(18, 20, 28, 0.55);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 20px;
+  padding: 22px 22px 18px;
+  backdrop-filter: blur(16px);
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.35);
+}
+
+.report-form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px 16px;
+}
+
+.report-form-grid .field-group {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: rgba(12, 14, 20, 0.45);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
+}
+
+.report-form-grid .field-group:hover {
+  border-color: rgba(239, 68, 68, 0.28);
+}
+
+.report-form-grid .field-group:focus-within {
+  border-color: rgba(239, 68, 68, 0.55);
+  box-shadow: 0 0 0 3px rgba(158, 28, 32, 0.2);
+  transform: translateY(-1px);
+}
+
+.report-form-grid .field-group.full-width,
+.report-form-grid .prmd-day-block,
+.report-form-grid .msd-structures-section {
+  grid-column: 1 / -1;
+}
+
+.report-week-card {
+  background: rgba(158, 28, 32, 0.12) !important;
+  border-color: rgba(158, 28, 32, 0.28) !important;
+}
+
+.field-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: #a1a8b8;
+  letter-spacing: 0.02em;
+}
+
+.field-input,
+.field-textarea {
+  width: 100%;
+  background: rgba(8, 10, 14, 0.65);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  color: #f1f3f7;
+  border-radius: 10px;
+  padding: 10px 12px;
+  font-size: 13px;
+  font-family: inherit;
+  outline: none;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.field-input:focus,
+.field-textarea:focus {
+  border-color: rgba(239, 68, 68, 0.55);
+  box-shadow: 0 0 0 2px rgba(158, 28, 32, 0.22);
+}
+
+.report-form-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+  margin-top: 18px;
+  padding-top: 16px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.prmd-day-block,
+.msd-structure-block {
+  background: rgba(12, 14, 20, 0.5) !important;
+  border: 1px solid rgba(255, 255, 255, 0.1) !important;
+  border-radius: 16px !important;
+  transition: border-color 0.25s ease, box-shadow 0.25s ease;
+}
+
+.prmd-day-block:hover,
+.msd-structure-block:hover {
+  border-color: rgba(239, 68, 68, 0.3) !important;
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.25);
+}
+
+/* Reports list / tabs */
+.reports-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 18px;
+}
+
+.reports-tab {
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(18, 20, 28, 0.55);
+  color: #cbd5e1;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  padding: 9px 14px;
+  border-radius: 999px;
+  cursor: pointer;
+  backdrop-filter: blur(10px);
+  transition: background 0.2s ease, border-color 0.2s ease, transform 0.15s ease, color 0.15s ease;
+}
+
+.reports-tab:hover {
+  border-color: rgba(239, 68, 68, 0.4);
+  color: #fff;
+  transform: translateY(-1px);
+}
+
+.reports-tab.active {
+  background: linear-gradient(135deg, #b82328 0%, #8e1b22 100%);
+  border-color: rgba(239, 68, 68, 0.55);
+  color: #fff;
+  box-shadow: 0 8px 22px rgba(158, 28, 32, 0.35);
+}
+
+.reports-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 14px;
+}
+
+.report-card {
+  background: rgba(18, 20, 28, 0.62);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 16px;
+  padding: 16px 16px 14px;
+  backdrop-filter: blur(14px);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.28);
+  transition: transform 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease;
+  animation: reportCardIn 0.4s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.report-card:hover {
+  transform: translateY(-3px);
+  border-color: rgba(239, 68, 68, 0.35);
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.38);
+}
+
+@keyframes reportCardIn {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.report-card-header {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-bottom: 12px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.report-card-week {
+  font-size: 13px;
+  font-weight: 700;
+  color: #fecaca;
+}
+
+.report-card-meta {
+  font-size: 12px;
+  color: #9ca3af;
+}
+
+/* ---------- Modal redesign ---------- */
+.modal-overlay {
+  background: rgba(6, 8, 12, 0.72) !important;
+  backdrop-filter: blur(8px);
+}
+
+.modal-card {
+  background: linear-gradient(165deg, rgba(28, 30, 40, 0.96) 0%, rgba(16, 18, 26, 0.98) 100%) !important;
+  border: 1px solid rgba(255, 255, 255, 0.12) !important;
+  border-radius: 18px !important;
+  box-shadow: 0 28px 64px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(158, 28, 32, 0.12) !important;
+  animation: modalPop 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes modalPop {
+  from {
+    opacity: 0;
+    transform: scale(0.94) translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+.modal-title {
+  letter-spacing: 0.02em;
+}
+
+.modal-input {
+  border-radius: 12px !important;
+}
+
+/* ---------- Editor panel polish ---------- */
+.app-shell {
+  background: #0c0e14;
+}
+
+.editor-panel {
+  background: linear-gradient(180deg, #161922 0%, #12151c 100%);
+}
+
+.form-card {
+  border-radius: 14px;
+  transition: border-color 0.25s ease, box-shadow 0.25s ease, transform 0.25s ease;
+}
+
+.form-card:hover {
+  border-color: rgba(158, 28, 32, 0.28);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
+}
+
+.item-card {
+  border-radius: 12px;
+  transition: border-color 0.25s ease, box-shadow 0.25s ease, transform 0.2s ease;
+}
+
+.item-card:hover {
+  border-color: rgba(158, 28, 32, 0.35);
+}
+
+.choice-check {
+  transition: border-color 0.2s ease, background 0.2s ease, transform 0.2s ease, color 0.2s ease !important;
+}
+
+.choice-check:hover {
+  transform: translateY(-1px);
+}
+
+.choice-check:has(input:checked) {
+  border-color: rgba(239, 68, 68, 0.55);
+  background: rgba(158, 28, 32, 0.16);
+  color: #fecaca;
+}
+
+.sig-tab {
+  transition: background 0.2s ease, color 0.2s ease, transform 0.15s ease !important;
+}
+
+.sig-tab.active {
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25);
+}
+
+.primary-btn,
+.menu-enter-btn {
+  transition: transform 0.2s ease, box-shadow 0.2s ease, background 0.2s ease !important;
+}
+
+.editor-footer {
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
+  background: rgba(14, 16, 22, 0.92);
+  backdrop-filter: blur(10px);
+}
+
+.preview-workspace {
+  background:
+    radial-gradient(circle at 70% 20%, rgba(158, 28, 32, 0.08) 0%, transparent 50%),
+    #0c0e14;
+}
+
+@media (max-width: 720px) {
+  .report-form-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .reports-list {
+    grid-template-columns: 1fr;
+  }
+}
+
+
+/* ===== FIXES: overlays, background, PRMD grid, no horizontal scroll ===== */
+
+html, body {
+  overflow-x: hidden !important;
+  max-width: 100vw;
+}
+
+.main-menu:not(.is-active) {
+  visibility: hidden !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+  z-index: -1 !important;
+}
+
+.report-screen {
+  overflow-x: hidden !important;
+  overflow-y: auto !important;
+}
+
+.report-screen-bg,
+.report-screen-dim {
+  position: fixed !important;
+  inset: 0 !important;
+  z-index: 0 !important;
+  pointer-events: none !important;
+}
+
+.report-screen-bg {
+  background: url('background2.jpg') center center / cover no-repeat !important;
+  filter: blur(18px) saturate(0.7) brightness(0.4) !important;
+  transform: none !important;
+}
+
+.report-screen-inner {
+  max-width: 1100px !important;
+  width: 100%;
+  overflow-x: hidden;
+}
+
+.report-form {
+  overflow-x: hidden;
+}
+
+.report-form-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  width: 100%;
+}
+
+.report-week-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  grid-column: 1 / -1;
+}
+
+/* PRMD form: 7 day cards in responsive grid (3 per row) */
+.prmd-days-grid {
+  display: grid !important;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  grid-column: 1 / -1;
+  width: 100%;
+}
+
+.prmd-day-block {
+  grid-column: auto !important;
+  margin-top: 0 !important;
+  min-width: 0;
+  width: 100%;
+}
+
+.prmd-day-grid {
+  grid-template-columns: 1fr 1fr !important;
+  gap: 8px 10px !important;
+}
+
+.prmd-metric-field {
+  padding: 6px 8px !important;
+  background: rgba(8, 10, 14, 0.35) !important;
+}
+
+.prmd-live-totals,
+.prmd-totals-view {
+  grid-column: 1 / -1;
+  margin-top: 8px;
+  padding: 16px !important;
+  border-radius: 16px !important;
+  border: 1px solid rgba(158, 28, 32, 0.4) !important;
+  background: rgba(158, 28, 32, 0.14) !important;
+}
+
+.prmd-totals-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+  gap: 10px;
+}
+
+.prmd-total-chip {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: rgba(8, 10, 14, 0.45);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.prmd-total-label {
+  font-size: 11px;
+  font-weight: 600;
+  color: #9ca3af;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.prmd-total-value {
+  font-size: 20px;
+  font-weight: 800;
+  color: #fecaca;
+}
+
+/* Report view: PRMD day cards grid */
+.prmd-days-view-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 12px;
+}
+
+.prmd-day-view-card {
+  padding: 12px 14px;
+  border-radius: 14px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(12, 14, 20, 0.55);
+  min-width: 0;
+}
+
+.prmd-day-view-metrics .report-card-section {
+  margin-top: 6px;
+}
+
+.prmd-day-view-metrics .report-card-section h4 {
+  font-size: 11px;
+}
+
+.prmd-day-view-metrics .report-card-section p {
+  font-size: 15px;
+  font-weight: 700;
+}
+
+/* Reports list: full width cards, no sideways scroll */
+.reports-list {
+  grid-template-columns: 1fr !important;
+  max-width: 100%;
+  overflow-x: hidden;
+}
+
+.report-card {
+  max-width: 100%;
+  overflow-x: hidden;
+  width: 100%;
+}
+
+/* MSD structures nicer */
+.msd-structures-section {
+  grid-column: 1 / -1;
+}
+
+.msd-structures-container {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 12px;
+}
+
+/* Editor: stronger visual redesign */
+body.theme-v2 .editor-panel {
+  background: linear-gradient(180deg, #141822 0%, #0f1219 100%);
+  border-right: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+body.theme-v2 .form-card {
+  background: rgba(28, 32, 44, 0.92);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2);
+}
+
+body.theme-v2 .item-card {
+  background: rgba(16, 18, 26, 0.9);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+body.theme-v2 .choice-check:has(input:checked) {
+  border-color: rgba(239, 68, 68, 0.6);
+  background: rgba(158, 28, 32, 0.2);
+  box-shadow: 0 0 0 1px rgba(158, 28, 32, 0.25);
+}
+
+body.theme-v2 .editor-header {
+  background: rgba(16, 18, 24, 0.95);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+body.theme-v2 .preview-workspace {
+  background:
+    radial-gradient(ellipse at 60% 10%, rgba(158, 28, 32, 0.12) 0%, transparent 55%),
+    linear-gradient(180deg, #0e1016 0%, #0a0c12 100%);
+}
+
+@media (max-width: 960px) {
+  .prmd-days-grid,
+  .prmd-days-view-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .prmd-days-grid,
+  .prmd-days-view-grid,
+  .report-week-row {
+    grid-template-columns: 1fr;
+  }
+}
+
+
+/* ===== Metric cards for all departments (report view) ===== */
+.dept-metrics-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: 12px;
+  margin-top: 12px;
+  width: 100%;
+}
+
+.metric-card {
+  min-width: 0;
+  padding: 14px 16px;
+  border-radius: 14px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(12, 14, 20, 0.55);
+  transition: border-color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.metric-card:hover {
+  border-color: rgba(239, 68, 68, 0.35);
+  transform: translateY(-2px);
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.25);
+}
+
+.metric-card-label {
+  margin: 0 0 8px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #9ca3af;
+}
+
+.metric-card-value {
+  font-size: 15px;
+  line-height: 1.4;
+  color: #f3f4f6;
+  word-break: break-word;
+}
+
+.metric-card--number .metric-card-value {
+  font-size: 22px;
+  font-weight: 800;
+  color: #fecaca;
+  letter-spacing: 0.01em;
+}
+
+.metric-card--link {
+  display: flex;
+  align-items: center;
+  min-height: 72px;
+}
+
+.metric-card--link .report-link-label {
+  font-size: 13px;
+  font-weight: 700;
+}
+
+/* PRMD day cards: metrics inside use compact sections */
+.prmd-day-view-metrics {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.prmd-day-view-metrics .metric-card,
+.prmd-day-view-metrics .report-card-section {
+  padding: 8px 10px;
+  margin: 0;
+  border-radius: 10px;
+  background: rgba(8, 10, 14, 0.4);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.prmd-day-view-metrics .metric-card-label,
+.prmd-day-view-metrics .report-card-section h4 {
+  margin: 0 0 4px;
+  font-size: 10px;
+}
+
+.prmd-day-view-metrics .metric-card-value,
+.prmd-day-view-metrics .report-card-section p {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 800;
+  color: #fecaca;
+}
+
+.msd-view-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin-top: 12px;
+}
+
+.msd-structure-view {
+  padding: 14px;
+  border-radius: 14px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(12, 14, 20, 0.45);
+}
+
+/* Report screen scrollbar on absolute right edge */
+.report-screen {
+  scrollbar-gutter: auto;
+}
+
+.report-screen-inner {
+  padding-right: 20px !important;
+}
+
+@media (max-width: 640px) {
+  .dept-metrics-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+  .prmd-day-view-metrics {
+    grid-template-columns: 1fr;
+  }
 }
 

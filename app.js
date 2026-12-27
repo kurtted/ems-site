@@ -1368,6 +1368,15 @@ function syncInputsFromState() {
 
 function openEditorView() {
   els.mainMenuScreen.classList.remove('is-active');
+  if (typeof hideReportScreens === 'function') hideReportScreens();
+  if (els.reportPinModal) {
+    els.reportPinModal.classList.add('is-hidden');
+    els.reportPinModal.setAttribute('aria-hidden', 'true');
+  }
+  if (els.reportConfirmModal) {
+    els.reportConfirmModal.classList.add('is-hidden');
+    els.reportConfirmModal.setAttribute('aria-hidden', 'true');
+  }
   els.appShell.classList.remove('is-hidden');
   requestAnimationFrame(() => {
     updatePreviewScale();
@@ -1384,84 +1393,10 @@ function openMainMenuView() {
   els.mainMenuScreen.classList.add('is-active');
 }
 
-// ---------- UI Theme (v1 / v2) ----------
-
-const THEME_STORAGE_KEY = 'ems_ui_theme_pref';
-let currentTheme = 'v1';
-let themeSwitching = false;
-
-function applyThemeLabels(theme) {
-  document.querySelectorAll('[data-label-v1][data-label-v2]').forEach((el) => {
-    const text = theme === 'v2' ? el.dataset.labelV2 : el.dataset.labelV1;
-    if (text) el.textContent = text;
-  });
-}
-
-function applyTheme(theme, { animate = false } = {}) {
-  const next = theme === 'v2' ? 'v2' : 'v1';
-  if (!animate) {
-    currentTheme = next;
-    document.body.classList.toggle('theme-v2', next === 'v2');
-    document.querySelectorAll('.version-btn').forEach((btn) => {
-      btn.classList.toggle('is-active', btn.dataset.version === next);
-    });
-    applyThemeLabels(next);
-    try {
-      localStorage.setItem(THEME_STORAGE_KEY, next);
-    } catch {
-      /* ignore */
-    }
-    return;
-  }
-
-  if (themeSwitching || next === currentTheme) return;
-  themeSwitching = true;
-
-  const overlay = els.themeTransition;
-  if (overlay) {
-    overlay.classList.remove('is-hidden');
-    overlay.classList.add('is-visible');
-    overlay.setAttribute('aria-hidden', 'false');
-  }
-
-  // Fade out → show logo → swap theme → fade in
-  window.setTimeout(() => {
-    currentTheme = next;
-    document.body.classList.toggle('theme-v2', next === 'v2');
-    document.querySelectorAll('.version-btn').forEach((btn) => {
-      btn.classList.toggle('is-active', btn.dataset.version === next);
-    });
-    applyThemeLabels(next);
-    try {
-      localStorage.setItem(THEME_STORAGE_KEY, next);
-    } catch {
-      /* ignore */
-    }
-  }, 320);
-
-  window.setTimeout(() => {
-    if (overlay) {
-      overlay.classList.remove('is-visible');
-      overlay.classList.add('is-hidden');
-      overlay.setAttribute('aria-hidden', 'true');
-    }
-    themeSwitching = false;
-  }, 900);
-}
+// ---------- UI Theme (v2 only) ----------
 
 function initTheme() {
-  // Default is always v1. Only explicit saved "v2" switches design.
-  let saved = 'v1';
-  try {
-    const raw = localStorage.getItem(THEME_STORAGE_KEY);
-    if (raw === 'v2') saved = 'v2';
-    else saved = 'v1';
-  } catch {
-    saved = 'v1';
-  }
-  // Ensure body starts clean, then apply
-  document.body.classList.remove('theme-v2');
-  applyTheme(saved, { animate: false });
+  document.body.classList.add('theme-v2');
 }
 
 // ---------- Weekly Reports ----------
@@ -1580,40 +1515,69 @@ function sanitizeUrl(raw) {
   }
 }
 
+/** Понедельник–воскресенье текущей недели по Москве (Europe/Moscow) */
+function getMoscowWeekRange() {
+  const moscowYmd = new Date().toLocaleDateString('en-CA', { timeZone: 'Europe/Moscow' });
+  const [y, m, d] = moscowYmd.split('-').map(Number);
+  const utcNoon = Date.UTC(y, m - 1, d, 12, 0, 0);
+  const dow = new Date(utcNoon).getUTCDay(); // 0=Sun .. 6=Sat
+  const mondayOffset = dow === 0 ? -6 : 1 - dow;
+  const monday = new Date(utcNoon);
+  monday.setUTCDate(monday.getUTCDate() + mondayOffset);
+  const sunday = new Date(monday);
+  sunday.setUTCDate(monday.getUTCDate() + 6);
+  const toISO = (dt) => {
+    const yy = dt.getUTCFullYear();
+    const mm = String(dt.getUTCMonth() + 1).padStart(2, '0');
+    const dd = String(dt.getUTCDate()).padStart(2, '0');
+    return `${yy}-${mm}-${dd}`;
+  };
+  return { start: toISO(monday), end: toISO(sunday) };
+}
+
 function buildReportFormFields(deptShort) {
   const schema = REPORT_SCHEMAS[deptShort] || [];
-  const end = new Date();
-  const start = new Date();
-  start.setDate(end.getDate() - 6);
-  const toISO = (d) => d.toISOString().slice(0, 10);
+  const { start: weekStartISO, end: weekEndISO } = getMoscowWeekRange();
 
   const weekHtml = `
-    <div class="field-group">
+    <div class="field-group report-week-card">
       <label class="field-label" for="reportWeekStart">Начало недели</label>
-      <input type="date" id="reportWeekStart" class="field-input" required value="${toISO(start)}" />
+      <input type="date" id="reportWeekStart" class="field-input" required value="${weekStartISO}" />
     </div>
-    <div class="field-group">
+    <div class="field-group report-week-card">
       <label class="field-label" for="reportWeekEnd">Конец недели</label>
-      <input type="date" id="reportWeekEnd" class="field-input" required value="${toISO(end)}" />
+      <input type="date" id="reportWeekEnd" class="field-input" required value="${weekEndISO}" />
     </div>`;
 
-  // PRMD: отдельные блоки по дням недели + итоги считаются при сохранении/просмотре
+  // PRMD: 7 карточек дней в сетке + живые итоги
   if (deptShort === 'PRMD') {
     const daysHtml = WEEK_DAYS.map((day) => {
       const dayFields = PRMD_DAY_FIELDS.map((f) => {
         const id = `rf_${day.key}_${f.key}`;
         return `
-          <div class="field-group">
+          <div class="field-group prmd-metric-field">
             <label class="field-label" for="${id}">${escapeHtml(f.label)}</label>
-            <input type="number" id="${id}" class="field-input" data-day="${day.key}" data-key="${f.key}" data-type="number" min="0" step="1" max="999999" placeholder="0" />
+            <input type="number" id="${id}" class="field-input prmd-metric-input" data-day="${day.key}" data-key="${f.key}" data-type="number" min="0" step="1" max="999999" placeholder="0" />
           </div>`;
       }).join('');
       return `
-        <div class="prmd-day-block full-width" data-day="${day.key}">
+        <div class="prmd-day-block" data-day="${day.key}">
           <h3 class="prmd-day-title">${escapeHtml(day.label)}</h3>
           <div class="prmd-day-grid">${dayFields}</div>
         </div>`;
     }).join('');
+
+    const totalsHtml = `
+      <div class="prmd-live-totals full-width" id="prmdLiveTotals">
+        <h3 class="prmd-day-title">Итого за неделю</h3>
+        <div class="prmd-totals-grid">
+          ${PRMD_DAY_FIELDS.map((f) => `
+            <div class="prmd-total-chip">
+              <span class="prmd-total-label">${escapeHtml(f.label)}</span>
+              <span class="prmd-total-value" data-total-key="${f.key}">0</span>
+            </div>`).join('')}
+        </div>
+      </div>`;
 
     const authorField = schema.find((f) => f.key === 'author');
     const authorHtml = authorField
@@ -1624,7 +1588,28 @@ function buildReportFormFields(deptShort) {
         </div>`
       : '';
 
-    els.reportDynamicFields.innerHTML = weekHtml + daysHtml + authorHtml;
+    els.reportDynamicFields.innerHTML =
+      `<div class="report-week-row full-width">${weekHtml}</div>` +
+      `<div class="prmd-days-grid full-width">${daysHtml}</div>` +
+      totalsHtml +
+      authorHtml;
+
+    const updatePrmdLiveTotals = () => {
+      PRMD_DAY_FIELDS.forEach((f) => {
+        let sum = 0;
+        WEEK_DAYS.forEach((day) => {
+          const el = document.getElementById(`rf_${day.key}_${f.key}`);
+          const n = el ? parseFloat(el.value) : 0;
+          if (Number.isFinite(n)) sum += n;
+        });
+        const out = document.querySelector(`[data-total-key="${f.key}"]`);
+        if (out) out.textContent = String(sum);
+      });
+    };
+    els.reportDynamicFields.querySelectorAll('.prmd-metric-input').forEach((inp) => {
+      inp.addEventListener('input', updatePrmdLiveTotals);
+    });
+    updatePrmdLiveTotals();
     return;
   }
 
@@ -1663,7 +1648,7 @@ function buildReportFormFields(deptShort) {
         </div>`;
     }).join('');
 
-    els.reportDynamicFields.innerHTML = weekHtml + structuresWrap + commonHtml;
+    els.reportDynamicFields.innerHTML = `<div class="report-week-row full-width">${weekHtml}</div>` + structuresWrap + commonHtml;
     msdStructureCounter = 0;
     addMsdStructureBlock();
     const addBtn = document.getElementById('msdAddStructureBtn');
@@ -1706,7 +1691,7 @@ function buildReportFormFields(deptShort) {
     })
     .join('');
 
-  els.reportDynamicFields.innerHTML = weekHtml + fieldsHtml;
+  els.reportDynamicFields.innerHTML = `<div class="report-week-row full-width">${weekHtml}</div>` + fieldsHtml;
 }
 
 function openReportForm(deptShort) {
@@ -2008,7 +1993,7 @@ function renderReportFieldRows(report) {
     ].join('');
   }
 
-  // PRMD: по дням + блок «Итого за неделю»
+  // PRMD: сетка дней + итоги
   if (report.dept === 'PRMD' && data.days) {
     const dayBlocks = WEEK_DAYS.map((day) => {
       const dayData = data.days[day.key] || {};
@@ -2018,28 +2003,22 @@ function renderReportFieldRows(report) {
         return fieldRow(f.label, val, 'number');
       }).join('');
       if (!rows) return '';
-      return `<div class="prmd-day-view">
+      return `<div class="prmd-day-view-card">
         <h4 class="prmd-day-view-title">${escapeHtml(day.label)}</h4>
-        ${rows}
+        <div class="prmd-day-view-metrics">${rows}</div>
       </div>`;
     }).join('');
 
     const totalsRows = PRMD_DAY_FIELDS.map((f) => {
       const total = sumPrmdMetric(data.days, f.key);
-      return fieldRow(f.label, total, 'number');
+      return `<div class="prmd-total-chip"><span class="prmd-total-label">${escapeHtml(f.label)}</span><span class="prmd-total-value">${escapeHtml(String(total))}</span></div>`;
     }).join('');
 
-    const authorRow =
-      data.author != null && data.author !== ''
-        ? fieldRow('Имя Фамилия составителя отчёта', data.author, 'text')
-        : '';
-
-    return `${dayBlocks}
+    return `<div class="prmd-days-view-grid">${dayBlocks}</div>
       <div class="prmd-totals-view">
         <h4 class="prmd-day-view-title">Итого за неделю</h4>
-        ${totalsRows}
-      </div>
-      ${authorRow}`;
+        <div class="prmd-totals-grid">${totalsRows}</div>
+      </div>`;
   }
 
   // MSD: блоки гос. структур + итоги + общие поля
@@ -2056,7 +2035,7 @@ function renderReportFieldRows(report) {
           .join('');
         return `<div class="msd-structure-view">
           <h4 class="msd-structure-view-title">${escapeHtml(name)}</h4>
-          ${rows}
+          <div class="dept-metrics-grid">${rows}</div>
         </div>`;
       })
       .join('');
@@ -2071,20 +2050,21 @@ function renderReportFieldRows(report) {
 
     const totalsBlock = `<div class="msd-totals-view">
       <h4 class="msd-structure-view-title">Итого за неделю</h4>
-      ${totalsRows}
+      <div class="dept-metrics-grid">${totalsRows}</div>
     </div>`;
 
     // Общие поля: для инвентаризации число кликабельно, если есть ссылка
     const commonRows = MSD_COMMON_FIELDS.map((f) => {
+      if (f.key === 'author') return ''; // уже в шапке карточки
       if (f.key === 'warehouseInventoryReport') return ''; // ссылка вшита в число
       if (f.key === 'warehouseInventory') {
         const count = data.warehouseInventory;
         const href = sanitizeUrl(data.warehouseInventoryReport);
         if (count === null || count === undefined || count === '') return '';
         if (href) {
-          return `<div class="report-card-section">
-            <h4>${escapeHtml(f.label)}</h4>
-            <p><a class="report-link report-link-plain" href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer">${escapeHtml(String(count))}</a></p>
+          return `<div class="metric-card metric-card--number">
+            <h4 class="metric-card-label">${escapeHtml(f.label)}</h4>
+            <div class="metric-card-value"><a class="report-link report-link-plain" href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer">${escapeHtml(String(count))}</a></div>
           </div>`;
         }
         return fieldRow(f.label, count, 'number');
@@ -2094,11 +2074,12 @@ function renderReportFieldRows(report) {
       return fieldRow(f.label, val, f.type);
     }).join('');
 
-    return `${structureBlocks}${totalsBlock}${commonRows}`;
+    return `<div class="msd-view-wrap">${structureBlocks}${totalsBlock}<div class="dept-metrics-grid">${commonRows}</div></div>`;
   }
 
-  // Обычные отделы / старый формат PRMD без days
+  // Обычные отделы / старый формат PRMD без days — сетка блоков метрик
   const fromSchema = schema
+    .filter((f) => f.key !== 'author')
     .map((f) => {
       const val = data[f.key];
       if (val === null || val === undefined || val === '') return '';
@@ -2110,10 +2091,10 @@ function renderReportFieldRows(report) {
     const legacy = PRMD_DAY_FIELDS.filter((f) => data[f.key] != null && data[f.key] !== '')
       .map((f) => fieldRow(f.label, data[f.key], 'number'))
       .join('');
-    return legacy + fromSchema;
+    return `<div class="dept-metrics-grid">${legacy}${fromSchema}</div>`;
   }
 
-  return fromSchema;
+  return `<div class="dept-metrics-grid">${fromSchema}</div>`;
 }
 
 function fieldRow(label, value, type) {
@@ -2121,12 +2102,16 @@ function fieldRow(label, value, type) {
   if (type === 'link') {
     const href = sanitizeUrl(value);
     if (!href) return '';
-    return `<div class="report-card-section report-card-section--link">
-      <p><a class="report-link report-link-label" href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer">${escapeHtml(label)}</a></p>
+    return `<div class="metric-card metric-card--link">
+      <a class="report-link report-link-label" href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer">${escapeHtml(label)}</a>
     </div>`;
   }
   const body = type === 'textarea' || type === 'text' ? linkifyOrText(value) : escapeHtml(String(value));
-  return `<div class="report-card-section"><h4>${escapeHtml(label)}</h4><p>${body}</p></div>`;
+  const isNum = type === 'number';
+  return `<div class="metric-card${isNum ? ' metric-card--number' : ''}">
+    <h4 class="metric-card-label">${escapeHtml(label)}</h4>
+    <div class="metric-card-value">${body}</div>
+  </div>`;
 }
 
 async function renderReportsView(filterDept) {
@@ -2291,16 +2276,6 @@ function bindEvents() {
   els.enterEditorBtn.addEventListener('click', openEditorView);
   els.backToMenuBtn.addEventListener('click', openMainMenuView);
   bindReportEvents();
-
-  const onVersionClick = (version) => {
-    applyTheme(version, { animate: true });
-  };
-  if (els.versionBtnV1) {
-    els.versionBtnV1.addEventListener('click', () => onVersionClick('v1'));
-  }
-  if (els.versionBtnV2) {
-    els.versionBtnV2.addEventListener('click', () => onVersionClick('v2'));
-  }
 
   els.orderNumber.addEventListener('input', (e) => {
     state.orderNumber = e.target.value;
